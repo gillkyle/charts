@@ -1,5 +1,252 @@
 # Changelog
 
+## 0.6.0
+
+### @tanstack/charts
+
+#### Minor Changes
+
+- [#41](https://github.com/TanStack/charts/pull/41) [`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7) - Add the optional `motion()` SVG renderer with tween and physical spring
+  transitions, definition-local chart, mark, datum, guide, and focus timing,
+  retained interruption velocity, reduced-motion handling, and aligned
+  presentation geometry. Add the standalone `createChartSpring` sampler.
+
+### @tanstack/react-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/react-native-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/octane-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/preact-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/vue-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/solid-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/svelte-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/angular-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/lit-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+### @tanstack/alpine-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+## 0.5.1
+
+### @tanstack/charts
+
+#### Patch Changes
+
+- [#29](https://github.com/TanStack/charts/pull/29) [`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8) - Resolve default pointer focus against painted mark geometry before applying a
+  mark's natural x, y, or two-dimensional fallback. Interaction metadata now
+  lives on the resolved scene primitive, so built-in and custom marks share the
+  same rectangle, circle, polygon, line, or area geometry used by renderers after
+  layout, facets, transforms, clipping, and inline state resolution.
+
+  Facet-local default markers now stay bound to the primary point even when
+  another panel has identical channel values; explicit x/y focus marks remain the
+  opt-in synchronized-cursor path. Animated bar inset states also preserve the
+  quantitative axis and baseline while changing only categorical width or height.
+
+### @tanstack/react-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/react-native-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/octane-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/preact-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/vue-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/solid-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/svelte-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/angular-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/lit-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+### @tanstack/alpine-charts
+
+#### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+## 0.5.0
+
+### @tanstack/react-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/react-native-charts
+
+#### Minor Changes
+
+- [#11](https://github.com/TanStack/charts/pull/11) [`710ffec`](https://github.com/TanStack/charts/commit/710ffecbad98810a6dacc47a46c64f9d8c0bf366) - Add the experimental React Native SVG host with responsive scene rendering,
+  focus, selection, accessibility actions, and an optional native tooltip entry.
+  Ship compiled ESM and declarations, and verify the packed package in bare React
+  Native and Expo Metro consumers.
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/octane-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/preact-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/vue-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/solid-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/svelte-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/angular-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/lit-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
+### @tanstack/alpine-charts
+
+#### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
 ## 0.4.0
 
 ### @tanstack/charts

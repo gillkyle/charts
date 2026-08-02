@@ -11,12 +11,13 @@ export const catalogBasePath = '/charts/catalog/'
 export const catalogOrigin = 'https://tanstack.com'
 export const catalogArtifactFileLimit = 1_000
 export const catalogArtifactFileSizeLimit = 1024 * 1024
+export const catalogArtifactManifestSizeLimit = 1152 * 1024
 export const catalogArtifactTotalSizeLimit = 6 * 1024 * 1024
 export const catalogBuildGraphPath = '.vite/catalog-graph.json'
 export const catalogBuildGraphSchemaVersion = 1
 export const expectedCatalogImplementationCounts = Object.freeze({
-  tanstack: 102,
-  'observable-plot': 68,
+  tanstack: 108,
+  'observable-plot': 74,
   recharts: 23,
   echarts: 11,
 })
@@ -609,8 +610,8 @@ function assertCatalogSourcePath(sourcePath, label) {
   assert(
     isSafeRepositoryPath(sourcePath) &&
       (sourcePath.startsWith('cases/') || sourcePath.startsWith('shared/')) &&
-      sourcePath.endsWith('.ts') &&
-      !sourcePath.endsWith('.test.ts') &&
+      /\.tsx?$/.test(sourcePath) &&
+      !/\.test\.tsx?$/.test(sourcePath) &&
       !sourcePath.includes('\\') &&
       !sourcePath.includes('?') &&
       !sourcePath.includes('#'),
@@ -619,7 +620,9 @@ function assertCatalogSourcePath(sourcePath, label) {
 }
 
 function isCatalogHarnessSourcePath(sourcePath) {
-  return /^shared\/(?:mount|recharts-mount|echarts-mount)\.ts$/.test(sourcePath)
+  return /^shared\/(?:mount|react-mount|recharts-mount|echarts-mount)\.tsx?$/.test(
+    sourcePath,
+  )
 }
 
 function assertExactKeys(value, expectedKeys, label) {

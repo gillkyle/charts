@@ -211,7 +211,11 @@ export interface ChartMarkState<
     | ChartMarkStateSelector
     | ((context: ChartMarkStateContext<TDatum>) => boolean)
   style: TStyle
-  transition?: ChartAnimationOptions
+  transition?: ChartMarkStateTransition
+}
+
+export type ChartMarkStateTransition = ChartMotionTransition & {
+  respectReducedMotion?: boolean
 }
 
 export interface ChartSize {
@@ -268,6 +272,7 @@ export interface ChartAxisTickOptions<TValue extends ChartValue = any> {
   /** Gap between the tick stub and label in pixels. */
   padding?: number
   format?: (value: TValue) => string
+  motion?: ChartMotionDefinition
 }
 
 export interface ChartAxisTickLabelThinOptions<
@@ -282,11 +287,13 @@ export interface ChartAxisTickLabelThinOptions<
 export interface ChartAxisTickLabelOptions<TValue extends ChartValue = any> {
   rotate?: number
   thin?: boolean | ChartAxisTickLabelThinOptions<TValue>
+  motion?: ChartMotionDefinition
 }
 
 export interface ChartAxisLabelOptions {
   text: string
   offset?: number | 'auto'
+  motion?: ChartMotionDefinition
 }
 
 export interface ChartAxisPresentationOptions<TValue extends ChartValue = any> {
@@ -294,6 +301,7 @@ export interface ChartAxisPresentationOptions<TValue extends ChartValue = any> {
   ticks?: false | ChartAxisTickOptions<TValue>
   tickLabels?: false | ChartAxisTickLabelOptions<TValue>
   label?: string | ChartAxisLabelOptions
+  motion?: ChartMotionDefinition
 }
 
 export interface ChartAxisOptions<TValue extends ChartValue = any> {
@@ -484,6 +492,77 @@ interface ChartSpecBase {
   theme?: Partial<ChartTheme>
 }
 
+export type ChartMotionPhase = 'enter' | 'update' | 'exit'
+
+export type ChartMotionRole =
+  | 'area'
+  | 'arc'
+  | 'arrow'
+  | 'axis'
+  | 'axis-label'
+  | 'band'
+  | 'bar'
+  | 'dot'
+  | 'facet'
+  | 'frame'
+  | 'geo'
+  | 'grid'
+  | 'hexagon'
+  | 'line'
+  | 'link'
+  | 'mark'
+  | 'rect'
+  | 'rule'
+  | 'text'
+  | 'tick'
+  | 'tick-label'
+  | 'vector'
+
+export interface ChartMotionContext<TDatum = unknown> {
+  phase: ChartMotionPhase
+  role: ChartMotionRole
+  key: string
+  markId?: string
+  seriesKey: string
+  seriesIndex: number
+  datumIndex: number
+  datumCount: number
+  datum: TDatum | undefined
+  point: ChartPoint<TDatum> | undefined
+  axis?: 'x' | 'y'
+}
+
+export interface ChartMotionTweenTransition {
+  type: 'tween'
+  duration?: number
+  easing?: ChartAnimationOptions['easing']
+}
+
+export interface ChartMotionSpringTransition {
+  type: 'spring'
+  stiffness?: number
+  damping?: number
+  mass?: number
+  restSpeed?: number
+  restDelta?: number
+}
+
+export type ChartMotionTransition =
+  ChartMotionTweenTransition | ChartMotionSpringTransition
+
+export interface ChartMotionTiming {
+  delay?: number
+  transition?: ChartMotionTransition
+}
+
+export type ChartMotionDefinition<TDatum = unknown> =
+  | ChartMotionTiming
+  | ((context: ChartMotionContext<TDatum>) => ChartMotionTiming | undefined)
+
+export interface ChartMarkMotionOptions<TDatum = unknown> {
+  motion?: ChartMotionDefinition<TDatum>
+}
+
 interface StoredChartSpec extends ChartSpecBase {
   marks: readonly ChartMark<unknown, any, any>[]
   x?: ChartAxisOptions<any> | null
@@ -525,6 +604,8 @@ export interface ChartDefinitionOptions<
   focus?: ChartFocusMode<NoInfer<TDatum>, NoInfer<TXValue>, NoInfer<TYValue>>
   spatialIndex?: ChartSpatialIndexFactory<TDatum, TXValue, TYValue>
   animate?: boolean | ChartAnimationOptions
+  /** Renderer-neutral motion defaults. An optional motion implementation consumes them. */
+  motion?: ChartMotionDefinition<NoInfer<TDatum>>
   keyboard?: boolean
   tooltip?:
     | false
@@ -536,6 +617,7 @@ interface StoredChartDefinitionOptions {
   focus?: ChartFocusMode<any, any, any>
   spatialIndex?: ChartSpatialIndexFactory<any, any, any>
   animate?: boolean | ChartAnimationOptions
+  motion?: ChartMotionDefinition<any>
   keyboard?: boolean
   tooltip?: false | ChartTooltipInput<any, any, any>
 }
@@ -668,6 +750,7 @@ export interface ChartMark<
   initialize: (
     context: MarkInitializeContext,
   ) => InitializedMark<TDatum, TXPointValue, TYPointValue>
+  motion?: ChartMotionDefinition<any>
   readonly __xValue?: TXPointValue
   readonly __yValue?: TYPointValue
   readonly __xScaleValue?: TXScaleValue
@@ -701,6 +784,8 @@ export interface MarkScene<
   points?: readonly ChartPoint<TDatum, TXValue, TYValue>[]
 }
 
+export type ChartFocusAffinity = 'x' | 'y' | 'xy' | 'geometry'
+
 export interface ChartPoint<
   TDatum = unknown,
   TXValue extends ChartValue = ChartValue,
@@ -724,6 +809,21 @@ export interface ChartPoint<
   y: number
   color: string
 }
+
+/** Semantic focus data attached to the scene primitive that paints it. */
+export type SceneInteraction =
+  | {
+      point: ChartPoint
+      points?: never
+      /** Natural pointer fallback after exact geometry containment. */
+      affinity?: ChartFocusAffinity
+    }
+  | {
+      point?: never
+      points: readonly ChartPoint[]
+      /** Natural pointer fallback after exact geometry containment. */
+      affinity?: ChartFocusAffinity
+    }
 
 export interface ChartTick {
   value: ChartValue
@@ -750,6 +850,11 @@ interface SceneNodeBase {
   ariaHidden?: boolean
 }
 
+interface InteractiveSceneNodeBase extends SceneNodeBase {
+  /** Interaction semantics for this primitive's rendered geometry. */
+  interaction?: SceneInteraction
+}
+
 export interface SceneGroup extends SceneNodeBase {
   kind: 'group'
   children: readonly SceneNode[]
@@ -768,7 +873,7 @@ export interface SceneGroup extends SceneNodeBase {
   }
 }
 
-export interface SceneRule extends SceneNodeBase {
+export interface SceneRule extends InteractiveSceneNodeBase {
   kind: 'rule'
   x1: number
   y1: number
@@ -776,26 +881,26 @@ export interface SceneRule extends SceneNodeBase {
   y2: number
 }
 
-export interface ScenePolyline extends SceneNodeBase {
+export interface ScenePolyline extends InteractiveSceneNodeBase {
   kind: 'polyline'
   points: readonly (readonly [number, number])[]
   path?: string
 }
 
-export interface SceneArea extends SceneNodeBase {
+export interface SceneArea extends InteractiveSceneNodeBase {
   kind: 'area'
   points: readonly (readonly [number, number])[]
   path?: string
 }
 
-export interface SceneDot extends SceneNodeBase {
+export interface SceneDot extends InteractiveSceneNodeBase {
   kind: 'dot'
   x: number
   y: number
   radius: number
 }
 
-export interface SceneRect extends SceneNodeBase {
+export interface SceneRect extends InteractiveSceneNodeBase {
   kind: 'rect'
   x: number
   y: number
@@ -804,6 +909,8 @@ export interface SceneRect extends SceneNodeBase {
   radius?: number
   /** Applied inset retained for absolute inline-state overrides. */
   inset?: number
+  /** Axes affected by `inset`; bars use only their categorical axis. */
+  insetAxis?: 'x' | 'y' | 'xy'
 }
 
 export interface SceneLabel extends SceneNodeBase {
@@ -1161,6 +1268,7 @@ export type ChartSpatialIndexFactory<
   TYValue extends ChartValue = ChartValue,
 > = (
   points: readonly ChartPoint<TDatum, TXValue, TYValue>[],
+  scene: ChartScene<TDatum, TXValue, TYValue>,
 ) => ChartSpatialIndex<TDatum, TXValue, TYValue>
 
 export interface ChartRuntime<

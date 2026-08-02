@@ -324,6 +324,15 @@ export function createNpmDownloadsChart(week: NpmDownloadsWeek) {
         x: 'downloads',
         y: 'library',
         key: 'id',
+        motion: ({ phase, datumIndex }) => ({
+          delay: phase === 'enter' ? datumIndex * 24 : 0,
+          transition: {
+            type: 'spring',
+            stiffness: phase === 'update' ? 110 : 150,
+            damping: 25,
+            mass: 1.1,
+          },
+        }),
         color: 'library',
         radius: 6,
         inset: width < 520 ? 2 : 3,
@@ -333,9 +342,20 @@ export function createNpmDownloadsChart(week: NpmDownloadsWeek) {
       scale: scaleLinear<number>().domain([0, npmDownloadAxisMax]),
       grid: true,
       axis: {
+        motion: {
+          transition: { type: 'tween', duration: 180 },
+        },
         ticks: {
           count: width < 520 ? 4 : 6,
           format: formatNpmDownloads,
+          motion: {
+            transition: { type: 'tween', duration: 160 },
+          },
+        },
+        tickLabels: {
+          motion: {
+            transition: { type: 'tween', duration: 120 },
+          },
         },
         label: width < 520 ? undefined : 'Weekly npm downloads',
       },
@@ -371,6 +391,18 @@ export function createFinanceWaterfallChart(slide: FinanceSlide) {
         y1: 'start',
         y2: 'end',
         key: 'id',
+        motion: ({ phase, datumIndex }) => ({
+          delay: phase === 'enter' ? datumIndex * 48 : 0,
+          transition:
+            phase === 'exit'
+              ? { type: 'tween', duration: 220, easing: 'ease-in' }
+              : {
+                  type: 'spring',
+                  stiffness: 170,
+                  damping: 26,
+                  mass: 1,
+                },
+        }),
         color: 'kind',
         inset: 2,
         radius: 3,

@@ -21,6 +21,8 @@ Capability subpaths make optional boundaries explicit:
 import { mountChart } from '@tanstack/charts/dom'
 import { mountCanvasChart } from '@tanstack/charts/canvas'
 import { mountChartRenderer } from '@tanstack/charts/renderer'
+import { motion } from '@tanstack/charts/motion'
+import { createChartSpring } from '@tanstack/charts/spring'
 import { renderChartImage } from '@tanstack/charts/export'
 import { focusX } from '@tanstack/charts/focus'
 import { d3Curve } from '@tanstack/charts/d3/shape'
@@ -51,6 +53,13 @@ factories from their granular D3 modules as the chart requires them. Political
 boundary data and `topojson-client` remain application dependencies; importing
 `geoShape` does not bundle an atlas.
 
+Tween and spring SVG motion is one optional renderer entry. Importing
+`@tanstack/charts/motion` includes both transition models, retained geometry,
+and the SVG reconciler. There is no separate tween-only adapter. The scalar
+physics sampler remains available independently from `@tanstack/charts/spring`.
+Core definitions can contain inert `motion` policy without importing either
+runtime.
+
 Your bundler must honor ESM exports and tree shaking. Avoid namespace imports
 when a named or subpath import communicates the real dependency.
 
@@ -66,7 +75,7 @@ const interactive = defineChart(definition, {
 })
 ```
 
-The locked compact React line consumer must remain at or below 16.8 kB gzip.
+The locked compact React line consumer must remain at or below 18.6 KiB gzip.
 Its retained-module gate rejects tooltip, portal, `d3-scale`, `d3-format`,
 `d3-interpolate`, `d3-color`, transforms, and sibling compact-scale entries.
 Separate incremental gates limit tooltip and portal growth.

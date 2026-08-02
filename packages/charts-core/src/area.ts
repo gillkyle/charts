@@ -14,6 +14,7 @@ import type {
   Channel,
   ChartKey,
   ChartMark,
+  ChartMarkMotionOptions,
   ChartMarkState,
   ChartAreaStateStyle,
   ChartPoint,
@@ -25,7 +26,7 @@ import type {
 } from './types'
 import type { StackLayout } from './stack'
 
-export interface AreaYOptions<TDatum> {
+export interface AreaYOptions<TDatum> extends ChartMarkMotionOptions<TDatum> {
   id?: string
   x?: Channel<TDatum, ChartValue | null | undefined>
   y?: Channel<TDatum, number | null | undefined>
@@ -132,7 +133,6 @@ export function areaY<TDatum>(
       },
       render: ({ scales, color: resolveColor }) => {
         const nodes: SceneNode[] = []
-        const points: ChartPoint<TDatum>[] = []
 
         for (const [groupKey, indices] of groups) {
           const firstIndex = indices[0]
@@ -159,6 +159,7 @@ export function areaY<TDatum>(
                 )
           let top: (readonly [number, number])[] = []
           let bottom: (readonly [number, number])[] = []
+          let segmentPoints: ChartPoint<TDatum>[] = []
           let segmentIndex = 0
 
           const flush = () => {
@@ -170,6 +171,7 @@ export function areaY<TDatum>(
               key: `${id}:${groupKey}:segment:${segmentIndex}`,
               points: [...top, ...lower],
               path,
+              interaction: { points: segmentPoints, affinity: 'x' },
               style: {
                 fill,
                 fillOpacity: options.fillOpacity ?? 0.2,
@@ -179,6 +181,7 @@ export function areaY<TDatum>(
             })
             top = []
             bottom = []
+            segmentPoints = []
             segmentIndex += 1
           }
 
@@ -201,7 +204,7 @@ export function areaY<TDatum>(
             top.push([x, y])
             bottom.push([x, scales.y.map(y1Value)])
             const key = `${id}:${groupKey}:${valueKey(keys[datumIndex])}`
-            points.push({
+            const point: ChartPoint<TDatum> = {
               key,
               markId: id,
               group,
@@ -216,7 +219,8 @@ export function areaY<TDatum>(
               x,
               y,
               color: fill,
-            })
+            }
+            segmentPoints.push(point)
           }
           flush()
         }
@@ -231,9 +235,8 @@ export function areaY<TDatum>(
               children: nodes,
             },
           ],
-          points,
         }
       },
     }
-  })
+  }, options.motion)
 }

@@ -30,8 +30,10 @@ import {
   type PenguinCount,
 } from './charts'
 import { defineChart } from '@tanstack/charts'
+import { motion as chartMotion } from '@tanstack/charts/motion'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Chart, type ChartPoint } from '@tanstack/react-charts'
+import { Chart as MotionChart } from '@tanstack/react-charts/core'
 
 const financeStoryVariants = {
   hidden: { opacity: 0, x: 22 },
@@ -57,6 +59,9 @@ const financeStoryItemVariants = {
   hidden: { opacity: 0, y: 8 },
   visible: { opacity: 1, y: 0 },
 }
+
+const financeRenderer = chartMotion<FinanceWaterfallPoint>()
+const npmRenderer = chartMotion<NpmDownloadsRow>()
 
 const interactiveDownloadsChart = defineChart(downloadsChart, {
   tooltip: {
@@ -114,9 +119,13 @@ export function App() {
     () =>
       defineChart(createFinanceWaterfallChart(financeSlide), {
         focus: 'nearest',
-        animate: {
-          duration: 640,
-          easing: (progress: number) => 1 - (1 - progress) ** 3,
+        motion: {
+          transition: {
+            type: 'spring',
+            stiffness: 170,
+            damping: 26,
+            mass: 1,
+          },
         },
         tooltip: {
           use: tooltip,
@@ -130,9 +139,13 @@ export function App() {
     () =>
       defineChart(createNpmDownloadsChart(npmWeek), {
         focus: 'nearest',
-        animate: {
-          duration: 420,
-          easing: (progress: number) => 1 - (1 - progress) ** 3,
+        motion: {
+          transition: {
+            type: 'spring',
+            stiffness: 110,
+            damping: 25,
+            mass: 1.1,
+          },
         },
         tooltip: {
           use: tooltip,
@@ -309,7 +322,8 @@ export function App() {
 
           <div className="finance-waterfall__layout">
             <div className="finance-waterfall__chart">
-              <Chart
+              <MotionChart
+                renderer={financeRenderer}
                 definition={financeDefinition}
                 height={420}
                 initialWidth={760}
@@ -403,8 +417,8 @@ export function App() {
 
           <p className="finance-waterfall__caption">
             Each stage adds one keyed bar, and moving backward removes it. The
-            chart stays mounted so the native reconciler animates enter/exit
-            geometry while Motion staggers the changing story panel. Toggle
+            chart stays mounted so the optional motion renderer can reconcile
+            keyed bars, while Motion staggers the changing story panel. Toggle
             reduced motion to see both layers respect the preference.
           </p>
         </section>
@@ -473,7 +487,8 @@ export function App() {
             </p>
           </div>
 
-          <Chart
+          <MotionChart
+            renderer={npmRenderer}
             definition={npmDefinition}
             height={390}
             initialWidth={1040}

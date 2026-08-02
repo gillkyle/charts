@@ -1,5 +1,33 @@
 # @tanstack/react-native-charts
 
+## 0.6.0
+
+### Patch Changes
+
+- Updated dependencies [[`515da25`](https://github.com/TanStack/charts/commit/515da25d87b2c2eb4ded774ce45e4050e03bf5e7)]:
+  - @tanstack/charts@0.6.0
+
+## 0.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`681df8e`](https://github.com/TanStack/charts/commit/681df8eb8a39fdfc68452beb04b3f754d0fa98a8)]:
+  - @tanstack/charts@0.5.1
+
+## 0.5.0
+
+### Minor Changes
+
+- [#11](https://github.com/TanStack/charts/pull/11) [`710ffec`](https://github.com/TanStack/charts/commit/710ffecbad98810a6dacc47a46c64f9d8c0bf366) - Add the experimental React Native SVG host with responsive scene rendering,
+  focus, selection, accessibility actions, and an optional native tooltip entry.
+  Ship compiled ESM and declarations, and verify the packed package in bare React
+  Native and Expo Metro consumers.
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @tanstack/charts@0.5.0
+
 ## 0.4.0
 
 ### Minor Changes
