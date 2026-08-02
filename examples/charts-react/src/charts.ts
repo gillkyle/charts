@@ -382,8 +382,7 @@ export function createNpmDownloadsChart(week: NpmDownloadsWeek) {
   }))
 }
 
-export type GapminderRegion =
-  'Africa' | 'Americas' | 'Asia' | 'Europe' | 'Oceania'
+export type GapminderRegion = 'Africa' | 'Americas' | 'Asia' | 'Europe'
 
 export interface GapminderRow {
   readonly country: string
@@ -862,7 +861,7 @@ const gapminderCountrySeeds: readonly GapminderCountrySeed[] = [
   },
   {
     country: 'Australia',
-    region: 'Oceania',
+    region: 'Asia',
     gdpPerCapita: 0,
     lifeExpectancy: 0,
     population: 0,
@@ -876,7 +875,7 @@ const gapminderCountrySeeds: readonly GapminderCountrySeed[] = [
   },
   {
     country: 'New Zealand',
-    region: 'Oceania',
+    region: 'Asia',
     gdpPerCapita: 0,
     lifeExpectancy: 0,
     population: 0,
@@ -892,7 +891,7 @@ const gapminderCountrySeeds: readonly GapminderCountrySeed[] = [
 
 const gapminderYears = Array.from({ length: 126 }, (_, index) => 1900 + index)
 
-export const gapminderYearFrames: readonly GapminderYearFrame[] =
+export const illustrativeGapminderYearFrames: readonly GapminderYearFrame[] =
   gapminderYears.map((year) => {
     const progress = (year - 1900) / (2025 - 1900)
     const rows = gapminderCountrySeeds
@@ -931,14 +930,173 @@ export const gapminderYearFrames: readonly GapminderYearFrame[] =
     return { year, rows }
   })
 
-export const gapminderYearFrameCount = gapminderYearFrames.length
-
 export const gapminderRegionColors: Record<GapminderRegion, string> = {
-  Africa: '#ef6c58',
-  Americas: '#55a8c4',
-  Asia: '#e8b949',
-  Europe: '#8c6bb1',
-  Oceania: '#5da56b',
+  Africa: '#00d5e9',
+  Americas: '#7feb00',
+  Asia: '#ff5872',
+  Europe: '#ffe700',
+}
+
+export const gapminderDataSources = {
+  countries:
+    'https://raw.githubusercontent.com/open-numbers/ddf--gapminder--fasttrack/master/ddf--entities--geo--country.csv',
+  gdpPerCapita:
+    'https://raw.githubusercontent.com/open-numbers/ddf--gapminder--fasttrack/master/countries_etc_datapoints/ddf--datapoints--gdp_pcap--by--country--time.csv',
+  lifeExpectancy:
+    'https://raw.githubusercontent.com/open-numbers/ddf--gapminder--fasttrack/master/countries_etc_datapoints/ddf--datapoints--lex--by--country--time.csv',
+  population:
+    'https://raw.githubusercontent.com/open-numbers/ddf--gapminder--fasttrack/master/countries_etc_datapoints/ddf--datapoints--pop--by--country--time.csv',
+} as const
+
+const gapminderRegionNames: Record<string, GapminderRegion> = {
+  africa: 'Africa',
+  americas: 'Americas',
+  asia: 'Asia',
+  europe: 'Europe',
+}
+
+interface GapminderCsvRow {
+  readonly country?: string
+  readonly name?: string
+  readonly world_4region?: string
+  readonly time?: string
+  readonly gdp_pcap?: string
+  readonly lex?: string
+  readonly pop?: string
+}
+
+export async function loadGapminderYearFrames(): Promise<
+  readonly GapminderYearFrame[]
+> {
+  const [countriesText, gdpText, lifeText, populationText] = await Promise.all(
+    Object.values(gapminderDataSources).map((source) =>
+      fetch(source).then((response) => {
+        if (!response.ok) {
+          throw new Error(`Gapminder data request failed: ${response.status}`)
+        }
+        return response.text()
+      }),
+    ),
+  )
+
+  const countries = parseGapminderCsv(countriesText)
+  const gdpRows = parseGapminderCsv(gdpText)
+  const lifeRows = parseGapminderCsv(lifeText)
+  const populationRows = parseGapminderCsv(populationText)
+  const gdp = indexGapminderValues(gdpRows, 'gdp_pcap')
+  const life = indexGapminderValues(lifeRows, 'lex')
+  const population = indexGapminderValues(populationRows, 'pop')
+  const countryNames = new Map(
+    countries.flatMap((country) =>
+      country.country && country.name
+        ? [[country.country, country.name] as const]
+        : [],
+    ),
+  )
+  const countryRegions = new Map(
+    countries.flatMap((country) => {
+      const region = country.world_4region
+        ? gapminderRegionNames[country.world_4region]
+        : undefined
+      return country.country && region
+        ? [[country.country, region] as const]
+        : []
+    }),
+  )
+  const years = Array.from(gdp.values()).reduce<Set<number>>(
+    (commonYears, values) => {
+      const nextYears = new Set(values.keys())
+      return commonYears.size === 0
+        ? nextYears
+        : new Set([...commonYears].filter((year) => nextYears.has(year)))
+    },
+    new Set<number>(),
+  )
+
+  const frameYears = [...years]
+    .filter((year) => year >= 1800 && year <= 2025)
+    .sort((left, right) => left - right)
+  const validCountries = [...countryRegions.entries()].filter(([country]) =>
+    frameYears.some(
+      (year) =>
+        gdp.get(country)?.has(year) &&
+        life.get(country)?.has(year) &&
+        population.get(country)?.has(year),
+    ),
+  )
+
+  return frameYears.map((year) => ({
+    year,
+    rows: validCountries
+      .flatMap(([country, region]) => {
+        const gdpPerCapita = gdp.get(country)?.get(year)
+        const lifeExpectancy = life.get(country)?.get(year)
+        const countryPopulation = population.get(country)?.get(year)
+        if (
+          gdpPerCapita === undefined ||
+          lifeExpectancy === undefined ||
+          countryPopulation === undefined
+        )
+          return []
+        return [
+          {
+            country: countryNames.get(country) ?? country,
+            region,
+            gdpPerCapita,
+            lifeExpectancy,
+            population: countryPopulation,
+          } satisfies GapminderRow,
+        ]
+      })
+      .sort((left, right) => left.population - right.population),
+  }))
+}
+
+function parseGapminderCsv(text: string): readonly GapminderCsvRow[] {
+  const lines = text.trim().split(/\r?\n/)
+  const headers = parseGapminderCsvLine(lines[0] ?? '')
+  return lines.slice(1).map((line) => {
+    const values = parseGapminderCsvLine(line)
+    return headers.reduce<GapminderCsvRow>((row, header, index) => {
+      ;(row as Record<string, string>)[header] = values[index] ?? ''
+      return row
+    }, {})
+  })
+}
+
+function parseGapminderCsvLine(line: string) {
+  const values: string[] = []
+  let value = ''
+  let quoted = false
+  for (const character of line) {
+    if (character === '"') {
+      quoted = !quoted
+    } else if (character === ',' && !quoted) {
+      values.push(value)
+      value = ''
+    } else {
+      value += character
+    }
+  }
+  values.push(value)
+  return values
+}
+
+function indexGapminderValues(
+  rows: readonly GapminderCsvRow[],
+  valueKey: 'gdp_pcap' | 'lex' | 'pop',
+) {
+  const values = new Map<string, Map<number, number>>()
+  for (const row of rows) {
+    const country = row.country
+    const year = Number(row.time)
+    const value = Number(row[valueKey])
+    if (!country || !Number.isFinite(year) || !Number.isFinite(value)) continue
+    const countryValues = values.get(country) ?? new Map<number, number>()
+    countryValues.set(year, value)
+    values.set(country, countryValues)
+  }
+  return values
 }
 
 export function createGapminderChart(frame: GapminderYearFrame) {
@@ -970,7 +1128,7 @@ export function createGapminderChart(frame: GapminderYearFrame) {
       }),
     ],
     x: {
-      scale: scaleLog<number>().domain([250, 100_000]),
+      scale: scaleLog<number>().domain([250, 160_000]),
       grid: true,
       axis: {
         ticks: {

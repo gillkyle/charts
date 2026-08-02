@@ -226,7 +226,7 @@ Each entry records:
 | F-188 | Paired interaction assertions assumed equal timing        | Tooling         | monitoring |
 | F-189 | The motion spike exposed duplicate configuration surfaces | API             | resolved   |
 | F-190 | Static conformance sampled active motion                  | Tooling         | resolved   |
-| F-191 | Rapid year watermark keys accumulated exit layers        | Application     | resolved   |
+| F-191 | Rapid year watermark keys accumulated exit layers         | Application     | resolved   |
 
 ## Findings
 
@@ -4761,3 +4761,19 @@ Each entry records:
 - Verification: live playback advanced from 1900 through the timeline with
   the year and slider aria value updating, and the watermark remained one DOM
   node during the active run with no browser warnings or errors.
+
+### F-192 — Feature-shell selector overrode the guide overlay position
+
+- Status: resolved
+- Severity: medium
+- Owner: Application
+- Observed in: source-backed Gapminder bubble chart framing
+- Friction: the feature shell applied `position: relative` to every direct
+  `div`, including the income-level guide that was intended to be absolute.
+  The guide therefore used percentage offsets from its normal-flow position
+  and extended beyond the chart shell, clipping the final level label.
+- Decision: scope the chart wrapper rule to direct `div` children other than
+  the guide overlay, while keeping the guide absolutely positioned inside the
+  shell. Center the year watermark with its own transform layer.
+- Verification: live geometry inspection now places the year center at the
+  chart shell center and keeps the four-level guide inside the shell bounds.

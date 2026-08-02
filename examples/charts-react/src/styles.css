@@ -369,7 +369,7 @@ button {
   background: #f3f5f6;
 }
 
-.gapminder__chart-shell > div {
+.gapminder__chart-shell > div:not(.gapminder__income-levels) {
   position: relative;
   z-index: 1;
 }
@@ -378,10 +378,12 @@ button {
   position: absolute;
   z-index: 2;
   top: 14px;
-  right: 5%;
-  left: 12%;
+  right: 11%;
+  left: 16%;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  box-sizing: border-box;
+  padding-inline: 6px;
   color: #9aa1a8;
   font-size: 9px;
   font-weight: 800;
@@ -397,8 +399,9 @@ button {
 .gapminder__year {
   position: absolute;
   z-index: 0;
-  right: 3%;
-  bottom: 1%;
+  top: 53%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   color: rgb(196 202 208 / 78%);
   font-size: clamp(150px, 28vw, 360px);
   font-variant-numeric: tabular-nums;
@@ -730,13 +733,14 @@ button {
   }
 
   .gapminder__income-levels {
-    right: 3%;
-    left: 17%;
+    right: 8%;
+    left: 19%;
     font-size: 8px;
   }
 
   .gapminder__year {
-    right: 1%;
+    top: 53%;
+    left: 50%;
     font-size: clamp(115px, 31vw, 230px);
   }
 

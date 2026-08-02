@@ -14,9 +14,10 @@ import {
   financeSlides,
   formatGapminderIncome,
   formatGapminderPopulation,
+  gapminderDataSources,
   gapminderRegionColors,
-  gapminderYearFrameCount,
-  gapminderYearFrames,
+  illustrativeGapminderYearFrames,
+  loadGapminderYearFrames,
   createIndustryHistoryChart,
   createNpmDownloadsChart,
   createPenguinChart,
@@ -114,6 +115,12 @@ export function App() {
     React.useState<ChartPoint<NpmDownloadsRow> | null>(null)
   const [gapminderYearIndex, setGapminderYearIndex] = React.useState(0)
   const [gapminderPlaying, setGapminderPlaying] = React.useState(false)
+  const [gapminderFrames, setGapminderFrames] = React.useState(
+    illustrativeGapminderYearFrames,
+  )
+  const [gapminderDataStatus, setGapminderDataStatus] = React.useState<
+    'loading' | 'ready' | 'fallback'
+  >('loading')
   const [industryWindow, setIndustryWindow] = React.useState(0)
   const [historyMode, setHistoryMode] =
     React.useState<IndustryHistoryMode>('line')
@@ -125,8 +132,9 @@ export function App() {
   const financeSlide = financeSlides[financeSlideIndex] ?? financeSlides[0]
   const npmWeek = npmDownloadWeeks[npmWeekIndex] ?? npmDownloadWeeks[0]!
   const npmWeekDate = formatNpmDateParts(npmWeek.date)
+  const gapminderYearFrameCount = gapminderFrames.length
   const gapminderFrame =
-    gapminderYearFrames[gapminderYearIndex] ?? gapminderYearFrames[0]!
+    gapminderFrames[gapminderYearIndex] ?? gapminderFrames[0]!
   const financeDefinition = React.useMemo(
     () =>
       defineChart(createFinanceWaterfallChart(financeSlide), {
@@ -234,6 +242,28 @@ export function App() {
   }, [npmWeek])
 
   React.useEffect(() => {
+    let cancelled = false
+
+    void loadGapminderYearFrames()
+      .then((frames) => {
+        if (cancelled) return
+        if (frames.length === 0) {
+          throw new Error('Gapminder data returned no complete frames')
+        }
+        setGapminderFrames(frames)
+        setGapminderYearIndex(0)
+        setGapminderDataStatus('ready')
+      })
+      .catch(() => {
+        if (!cancelled) setGapminderDataStatus('fallback')
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  React.useEffect(() => {
     if (!gapminderPlaying) return
 
     const timeout = window.setTimeout(() => {
@@ -248,7 +278,7 @@ export function App() {
     }, 92)
 
     return () => window.clearTimeout(timeout)
-  }, [gapminderPlaying, gapminderYearIndex])
+  }, [gapminderPlaying, gapminderYearIndex, gapminderYearFrameCount])
 
   React.useEffect(() => {
     if (!npmPlaying) return
@@ -627,11 +657,16 @@ export function App() {
             <div>
               <h2>Animated scatter plot · A Gapminder-style bubble story</h2>
               <p className="chart-card__meta">
-                Income, health, population, and region move together across 126
-                annual frames.
+                Income, health, population, and region move together across{' '}
+                {gapminderYearFrameCount} annual frames from the official
+                Gapminder Fast Track dataset.
               </p>
             </div>
-            <span className="chart-card__badge">30 countries · 1900–2025</span>
+            <span className="chart-card__badge">
+              {gapminderFrame.rows.length} countries ·{' '}
+              {gapminderFrames[0]?.year}–
+              {gapminderFrames[gapminderYearFrameCount - 1]?.year}
+            </span>
           </div>
 
           <div className="gapminder__chart-shell">
@@ -692,11 +727,13 @@ export function App() {
 
             <div className="gapminder__scrubber">
               <div className="gapminder__scrubber-labels">
-                <span>1900</span>
+                <span>{gapminderFrames[0]?.year}</span>
                 <output htmlFor="gapminder-timeline">
                   {gapminderFrame.year}
                 </output>
-                <span>2025</span>
+                <span>
+                  {gapminderFrames[gapminderYearFrameCount - 1]?.year}
+                </span>
               </div>
               <input
                 id="gapminder-timeline"
@@ -729,8 +766,45 @@ export function App() {
             The chart keeps every country keyed while Motion springs each dot
             between its previous and next position. The oversized year is a
             separate Motion layer, so the annotation updates without changing
-            the plot layout. The fixture is illustrative and follows the visual
-            grammar of the original Gapminder presentation.
+            the plot layout.{' '}
+            {gapminderDataStatus === 'loading' &&
+              'Loading the official series… '}
+            {gapminderDataStatus === 'fallback' &&
+              'The remote series was unavailable, so the local fallback is shown. '}
+            {gapminderDataStatus === 'ready' && 'Using the official series. '}
+            Sources:{' '}
+            <a
+              href={gapminderDataSources.gdpPerCapita}
+              target="_blank"
+              rel="noreferrer"
+            >
+              GDP per capita
+            </a>
+            ,{' '}
+            <a
+              href={gapminderDataSources.lifeExpectancy}
+              target="_blank"
+              rel="noreferrer"
+            >
+              life expectancy
+            </a>
+            ,{' '}
+            <a
+              href={gapminderDataSources.population}
+              target="_blank"
+              rel="noreferrer"
+            >
+              population
+            </a>
+            , and{' '}
+            <a
+              href={gapminderDataSources.countries}
+              target="_blank"
+              rel="noreferrer"
+            >
+              country regions
+            </a>
+            .
           </p>
         </section>
 
