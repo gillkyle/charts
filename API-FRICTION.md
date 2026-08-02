@@ -226,6 +226,7 @@ Each entry records:
 | F-188 | Paired interaction assertions assumed equal timing        | Tooling         | monitoring |
 | F-189 | The motion spike exposed duplicate configuration surfaces | API             | resolved   |
 | F-190 | Static conformance sampled active motion                  | Tooling         | resolved   |
+| F-191 | Rapid year watermark keys accumulated exit layers        | Application     | resolved   |
 
 ## Findings
 
@@ -4742,3 +4743,21 @@ Each entry records:
 - Verification: the quick 112–117 browser matrix passes all six visual cases,
   the focus/crosshair scenario, both revisions, and 320/640px viewports. Mean
   final-frame geometry similarity is 94.2%, with clean strict types.
+
+### F-191 — Rapid year watermark keys accumulated exit layers
+
+- Status: resolved
+- Severity: medium
+- Owner: Application
+- Observed in: Gapminder-style annual bubble timeline example
+- Friction: keying a `motion/react` year span for every 92ms frame while also
+  running an exit transition retained many outgoing watermark nodes during
+  playback. The chart data itself remained keyed correctly, but the separate
+  annotation layer accumulated transient DOM until the timeline stopped.
+- Decision: keep the oversized year annotation as one stable Motion element and
+  update its text while the chart motion renderer handles keyed country dots.
+  This preserves the visual update without coupling watermark presence to the
+  annual frame clock.
+- Verification: live playback advanced from 1900 through the timeline with
+  the year and slider aria value updating, and the watermark remained one DOM
+  node during the active run with no browser warnings or errors.

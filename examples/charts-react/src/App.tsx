@@ -7,10 +7,16 @@ import {
 } from 'motion/react'
 import {
   createFinanceWaterfallChart,
+  createGapminderChart,
   downloadAreaChart,
   downloadsChart,
   financeSlideCount,
   financeSlides,
+  formatGapminderIncome,
+  formatGapminderPopulation,
+  gapminderRegionColors,
+  gapminderYearFrameCount,
+  gapminderYearFrames,
   createIndustryHistoryChart,
   createNpmDownloadsChart,
   createPenguinChart,
@@ -23,6 +29,7 @@ import {
   type BarOrientation,
   type DownloadsRow,
   type FinanceWaterfallPoint,
+  type GapminderRow,
   type HorsepowerBin,
   type IndustryHistoryMode,
   type IndustriesRow,
@@ -62,6 +69,7 @@ const financeStoryItemVariants = {
 
 const financeRenderer = chartMotion<FinanceWaterfallPoint>()
 const npmRenderer = chartMotion<NpmDownloadsRow>()
+const gapminderRenderer = chartMotion<GapminderRow>()
 
 const interactiveDownloadsChart = defineChart(downloadsChart, {
   tooltip: {
@@ -104,6 +112,8 @@ export function App() {
   const [npmPlaying, setNpmPlaying] = React.useState(false)
   const [npmFocus, setNpmFocus] =
     React.useState<ChartPoint<NpmDownloadsRow> | null>(null)
+  const [gapminderYearIndex, setGapminderYearIndex] = React.useState(0)
+  const [gapminderPlaying, setGapminderPlaying] = React.useState(false)
   const [industryWindow, setIndustryWindow] = React.useState(0)
   const [historyMode, setHistoryMode] =
     React.useState<IndustryHistoryMode>('line')
@@ -115,6 +125,8 @@ export function App() {
   const financeSlide = financeSlides[financeSlideIndex] ?? financeSlides[0]
   const npmWeek = npmDownloadWeeks[npmWeekIndex] ?? npmDownloadWeeks[0]!
   const npmWeekDate = formatNpmDateParts(npmWeek.date)
+  const gapminderFrame =
+    gapminderYearFrames[gapminderYearIndex] ?? gapminderYearFrames[0]!
   const financeDefinition = React.useMemo(
     () =>
       defineChart(createFinanceWaterfallChart(financeSlide), {
@@ -154,6 +166,25 @@ export function App() {
         },
       }),
     [npmWeek],
+  )
+  const gapminderDefinition = React.useMemo(
+    () =>
+      defineChart(createGapminderChart(gapminderFrame), {
+        motion: {
+          transition: {
+            type: 'spring',
+            stiffness: 105,
+            damping: 25,
+            mass: 1.2,
+          },
+        },
+        tooltip: {
+          use: tooltip,
+          format: (point) =>
+            `${point.datum.country} · ${formatGapminderIncome(point.datum.gdpPerCapita)} GDP · ${Math.round(point.datum.lifeExpectancy)} years · ${formatGapminderPopulation(point.datum.population)}`,
+        },
+      }),
+    [gapminderFrame],
   )
   const rankingMetric: 'power (hp)' | 'economy (mpg)' =
     rankingRound % 2 === 0 ? 'power (hp)' : 'economy (mpg)'
@@ -203,6 +234,23 @@ export function App() {
   }, [npmWeek])
 
   React.useEffect(() => {
+    if (!gapminderPlaying) return
+
+    const timeout = window.setTimeout(() => {
+      setGapminderYearIndex((index) => {
+        const nextIndex = index + 1
+        if (nextIndex >= gapminderYearFrameCount) {
+          setGapminderPlaying(false)
+          return index
+        }
+        return nextIndex
+      })
+    }, 92)
+
+    return () => window.clearTimeout(timeout)
+  }, [gapminderPlaying, gapminderYearIndex])
+
+  React.useEffect(() => {
     if (!npmPlaying) return
 
     const timeout = window.setTimeout(() => {
@@ -240,6 +288,23 @@ export function App() {
   const resetNpmTimeline = () => {
     setNpmPlaying(false)
     setNpmWeekIndex(0)
+  }
+
+  const toggleGapminderPlayback = () => {
+    if (gapminderPlaying) {
+      setGapminderPlaying(false)
+      return
+    }
+
+    if (gapminderYearIndex >= gapminderYearFrameCount - 1) {
+      setGapminderYearIndex(0)
+    }
+    setGapminderPlaying(true)
+  }
+
+  const resetGapminderTimeline = () => {
+    setGapminderPlaying(false)
+    setGapminderYearIndex(0)
   }
 
   const toggleTheme = () => {
@@ -554,6 +619,118 @@ export function App() {
             from the five pinned comparison packages. Replace the local
             snapshots with npm download API responses when this example needs
             live data.
+          </p>
+        </section>
+
+        <section className="chart-card chart-card--feature gapminder-card">
+          <div className="chart-card__header">
+            <div>
+              <h2>Animated scatter plot · A Gapminder-style bubble story</h2>
+              <p className="chart-card__meta">
+                Income, health, population, and region move together across 126
+                annual frames.
+              </p>
+            </div>
+            <span className="chart-card__badge">30 countries · 1900–2025</span>
+          </div>
+
+          <div className="gapminder__chart-shell">
+            <div className="gapminder__income-levels" aria-hidden="true">
+              <span>INCOME LEVEL 1</span>
+              <span>LEVEL 2</span>
+              <span>LEVEL 3</span>
+              <span>LEVEL 4</span>
+            </div>
+            <motion.span
+              className="gapminder__year"
+              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0.3 }}
+              animate={{ opacity: 1 }}
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.12, ease: 'easeOut' }
+              }
+              aria-hidden="true"
+            >
+              {gapminderFrame.year}
+            </motion.span>
+            <MotionChart
+              renderer={gapminderRenderer}
+              definition={gapminderDefinition}
+              height={500}
+              initialWidth={1040}
+              ariaLabel={`Animated bubble chart for ${gapminderFrame.year}: GDP per capita, life expectancy, population, and world region`}
+            />
+            <span className="gapminder__data-doubts" aria-hidden="true">
+              DATA DOUBTS
+            </span>
+          </div>
+
+          <div className="gapminder__controls">
+            <div className="gapminder__buttons">
+              <motion.button
+                className="chart-action gapminder__play"
+                type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                onClick={toggleGapminderPlayback}
+                aria-label={
+                  gapminderPlaying
+                    ? 'Pause animated bubble chart'
+                    : 'Play animated bubble chart'
+                }
+              >
+                {gapminderPlaying ? 'Pause' : 'Play'}
+              </motion.button>
+              <button
+                className="chart-action"
+                type="button"
+                onClick={resetGapminderTimeline}
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="gapminder__scrubber">
+              <div className="gapminder__scrubber-labels">
+                <span>1900</span>
+                <output htmlFor="gapminder-timeline">
+                  {gapminderFrame.year}
+                </output>
+                <span>2025</span>
+              </div>
+              <input
+                id="gapminder-timeline"
+                className="gapminder__scrubber-input"
+                type="range"
+                min={0}
+                max={gapminderYearFrameCount - 1}
+                step={1}
+                value={gapminderYearIndex}
+                onChange={(event) => {
+                  setGapminderPlaying(false)
+                  setGapminderYearIndex(Number(event.target.value))
+                }}
+                aria-label="Scrub animated bubble chart timeline"
+                aria-valuetext={`Year ${gapminderFrame.year}`}
+              />
+            </div>
+          </div>
+
+          <div className="gapminder__legend" aria-label="World regions">
+            {Object.entries(gapminderRegionColors).map(([region, color]) => (
+              <span key={region}>
+                <i style={{ backgroundColor: color }} aria-hidden="true" />
+                {region}
+              </span>
+            ))}
+          </div>
+
+          <p className="gapminder__caption">
+            The chart keeps every country keyed while Motion springs each dot
+            between its previous and next position. The oversized year is a
+            separate Motion layer, so the annotation updates without changing
+            the plot layout. The fixture is illustrative and follows the visual
+            grammar of the original Gapminder presentation.
           </p>
         </section>
 

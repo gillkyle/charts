@@ -357,6 +357,158 @@ button {
   margin: 12px 4px 0;
 }
 
+.gapminder-card {
+  overflow: hidden;
+}
+
+.gapminder__chart-shell {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e1e4e8;
+  border-radius: 12px;
+  background: #f3f5f6;
+}
+
+.gapminder__chart-shell > div {
+  position: relative;
+  z-index: 1;
+}
+
+.gapminder__income-levels {
+  position: absolute;
+  z-index: 2;
+  top: 14px;
+  right: 5%;
+  left: 12%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  color: #9aa1a8;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  pointer-events: none;
+  text-align: center;
+}
+
+.gapminder__income-levels span:first-child {
+  grid-column: 1 / span 1;
+}
+
+.gapminder__year {
+  position: absolute;
+  z-index: 0;
+  right: 3%;
+  bottom: 1%;
+  color: rgb(196 202 208 / 78%);
+  font-size: clamp(150px, 28vw, 360px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.09em;
+  line-height: 0.78;
+  pointer-events: none;
+  user-select: none;
+}
+
+.gapminder__data-doubts {
+  position: absolute;
+  z-index: 2;
+  right: 20px;
+  bottom: 23px;
+  color: #8c949d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.gapminder__controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 14px 4px 0;
+  border-top: 1px solid #e4e4e7;
+}
+
+.gapminder__buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.gapminder__play {
+  border-color: #18181b;
+  background: #18181b;
+  color: #fff;
+}
+
+.gapminder__scrubber {
+  flex: 1;
+  min-width: 0;
+}
+
+.gapminder__scrubber-labels {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 6px;
+  color: #71717a;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gapminder__scrubber-labels span:last-child {
+  text-align: right;
+}
+
+.gapminder__scrubber-labels output {
+  color: #52525b;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.gapminder__scrubber-input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  accent-color: #64748b;
+  cursor: grab;
+}
+
+.gapminder__scrubber-input:active {
+  cursor: grabbing;
+}
+
+.gapminder__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 13px;
+  margin: 12px 4px 0;
+  color: #626b75;
+  font-size: 11px;
+}
+
+.gapminder__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gapminder__legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 60%);
+}
+
+.gapminder__caption {
+  max-width: 820px;
+  margin: 12px 4px 0;
+  color: #71717a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .chart-card__header {
   display: flex;
   align-items: flex-start;
@@ -483,6 +635,36 @@ button {
   color: #18181b;
 }
 
+[data-theme='dark'] .gapminder__chart-shell {
+  border-color: #3f444a;
+  background: #24272a;
+}
+
+[data-theme='dark'] .gapminder__year {
+  color: rgb(78 84 91 / 78%);
+}
+
+[data-theme='dark'] .gapminder__income-levels,
+[data-theme='dark'] .gapminder__data-doubts,
+[data-theme='dark'] .gapminder__legend,
+[data-theme='dark'] .gapminder__caption {
+  color: #a1a1aa;
+}
+
+[data-theme='dark'] .gapminder__controls {
+  border-color: #3f3f46;
+}
+
+[data-theme='dark'] .gapminder__scrubber-labels output {
+  color: #d4d4d8;
+}
+
+[data-theme='dark'] .gapminder__play {
+  border-color: #fafafa;
+  background: #fafafa;
+  color: #18181b;
+}
+
 [data-theme='dark'] .chart-control[data-active='true'] {
   border-color: #8b5cf6;
   background: #7c3aed;
@@ -536,6 +718,26 @@ button {
 
   .npm-racing__scrubber {
     width: 100%;
+  }
+
+  .gapminder__controls {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .gapminder__scrubber {
+    width: 100%;
+  }
+
+  .gapminder__income-levels {
+    right: 3%;
+    left: 17%;
+    font-size: 8px;
+  }
+
+  .gapminder__year {
+    right: 1%;
+    font-size: clamp(115px, 31vw, 230px);
   }
 
   .finance-waterfall__story {

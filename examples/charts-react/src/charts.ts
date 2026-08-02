@@ -9,6 +9,7 @@ import {
   colorGradientLegend,
   colorLegend,
   d3Curve,
+  dot,
   defineChart,
   group as groupBars,
   lineY,
@@ -17,7 +18,14 @@ import {
   ruleY,
 } from '@tanstack/charts'
 import { bin, group, min } from 'd3-array'
-import { scaleBand, scaleLinear, scaleOrdinal, scaleUtc } from 'd3-scale'
+import {
+  scaleBand,
+  scaleLinear,
+  scaleLog,
+  scaleOrdinal,
+  scaleSqrt,
+  scaleUtc,
+} from 'd3-scale'
 import {
   curveMonotoneX,
   stack,
@@ -372,6 +380,645 @@ export function createNpmDownloadsChart(week: NpmDownloadsWeek) {
       range: npmLibraryCatalog.map((library) => library.color),
     },
   }))
+}
+
+export type GapminderRegion =
+  'Africa' | 'Americas' | 'Asia' | 'Europe' | 'Oceania'
+
+export interface GapminderRow {
+  readonly country: string
+  readonly region: GapminderRegion
+  readonly gdpPerCapita: number
+  readonly lifeExpectancy: number
+  readonly population: number
+}
+
+export interface GapminderYearFrame {
+  readonly year: number
+  readonly rows: readonly GapminderRow[]
+}
+
+interface GapminderCountrySeed extends GapminderRow {
+  readonly startGdpPerCapita: number
+  readonly endGdpPerCapita: number
+  readonly startLifeExpectancy: number
+  readonly endLifeExpectancy: number
+  readonly startPopulation: number
+  readonly endPopulation: number
+  readonly growthShape: number
+}
+
+const gapminderCountrySeeds: readonly GapminderCountrySeed[] = [
+  // These trajectories are intentionally illustrative. They preserve the
+  // shape and density of the Gapminder story without shipping a runtime data
+  // dependency or pretending that this compact demo fixture is a census.
+  {
+    country: 'Nigeria',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 600,
+    endGdpPerCapita: 5500,
+    startLifeExpectancy: 28,
+    endLifeExpectancy: 55,
+    startPopulation: 16_000_000,
+    endPopulation: 230_000_000,
+    growthShape: 1.12,
+  },
+  {
+    country: 'Ethiopia',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 450,
+    endGdpPerCapita: 2500,
+    startLifeExpectancy: 27,
+    endLifeExpectancy: 67,
+    startPopulation: 8_000_000,
+    endPopulation: 130_000_000,
+    growthShape: 1.3,
+  },
+  {
+    country: 'South Africa',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1100,
+    endGdpPerCapita: 13_000,
+    startLifeExpectancy: 38,
+    endLifeExpectancy: 65,
+    startPopulation: 6_000_000,
+    endPopulation: 63_000_000,
+    growthShape: 0.95,
+  },
+  {
+    country: 'Kenya',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 500,
+    endGdpPerCapita: 5000,
+    startLifeExpectancy: 29,
+    endLifeExpectancy: 62,
+    startPopulation: 3_000_000,
+    endPopulation: 55_000_000,
+    growthShape: 1.18,
+  },
+  {
+    country: 'Ghana',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 550,
+    endGdpPerCapita: 6500,
+    startLifeExpectancy: 29,
+    endLifeExpectancy: 64,
+    startPopulation: 3_000_000,
+    endPopulation: 34_000_000,
+    growthShape: 1.08,
+  },
+  {
+    country: 'Egypt',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 900,
+    endGdpPerCapita: 12_500,
+    startLifeExpectancy: 35,
+    endLifeExpectancy: 72,
+    startPopulation: 10_000_000,
+    endPopulation: 115_000_000,
+    growthShape: 1.02,
+  },
+  {
+    country: 'Tanzania',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 400,
+    endGdpPerCapita: 2800,
+    startLifeExpectancy: 28,
+    endLifeExpectancy: 66,
+    startPopulation: 3_000_000,
+    endPopulation: 70_000_000,
+    growthShape: 1.25,
+  },
+  {
+    country: 'Democratic Republic of the Congo',
+    region: 'Africa',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 450,
+    endGdpPerCapita: 2100,
+    startLifeExpectancy: 30,
+    endLifeExpectancy: 60,
+    startPopulation: 2_000_000,
+    endPopulation: 110_000_000,
+    growthShape: 1.3,
+  },
+  {
+    country: 'China',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 700,
+    endGdpPerCapita: 12_500,
+    startLifeExpectancy: 36,
+    endLifeExpectancy: 78,
+    startPopulation: 400_000_000,
+    endPopulation: 1_410_000_000,
+    growthShape: 1.08,
+  },
+  {
+    country: 'India',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 650,
+    endGdpPerCapita: 7500,
+    startLifeExpectancy: 32,
+    endLifeExpectancy: 68,
+    startPopulation: 240_000_000,
+    endPopulation: 1_420_000_000,
+    growthShape: 1.15,
+  },
+  {
+    country: 'Japan',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1800,
+    endGdpPerCapita: 43_000,
+    startLifeExpectancy: 45,
+    endLifeExpectancy: 85,
+    startPopulation: 44_000_000,
+    endPopulation: 124_000_000,
+    growthShape: 0.92,
+  },
+  {
+    country: 'Indonesia',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 700,
+    endGdpPerCapita: 12_500,
+    startLifeExpectancy: 35,
+    endLifeExpectancy: 71,
+    startPopulation: 40_000_000,
+    endPopulation: 280_000_000,
+    growthShape: 1.14,
+  },
+  {
+    country: 'Bangladesh',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 500,
+    endGdpPerCapita: 2700,
+    startLifeExpectancy: 33,
+    endLifeExpectancy: 73,
+    startPopulation: 30_000_000,
+    endPopulation: 173_000_000,
+    growthShape: 1.25,
+  },
+  {
+    country: 'Pakistan',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 600,
+    endGdpPerCapita: 5400,
+    startLifeExpectancy: 34,
+    endLifeExpectancy: 67,
+    startPopulation: 17_000_000,
+    endPopulation: 240_000_000,
+    growthShape: 1.16,
+  },
+  {
+    country: 'South Korea',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 900,
+    endGdpPerCapita: 33_000,
+    startLifeExpectancy: 40,
+    endLifeExpectancy: 84,
+    startPopulation: 13_000_000,
+    endPopulation: 52_000_000,
+    growthShape: 0.86,
+  },
+  {
+    country: 'Vietnam',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 500,
+    endGdpPerCapita: 4400,
+    startLifeExpectancy: 36,
+    endLifeExpectancy: 74,
+    startPopulation: 16_000_000,
+    endPopulation: 100_000_000,
+    growthShape: 1.16,
+  },
+  {
+    country: 'United Kingdom',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 4000,
+    endGdpPerCapita: 46_000,
+    startLifeExpectancy: 50,
+    endLifeExpectancy: 82,
+    startPopulation: 38_000_000,
+    endPopulation: 69_000_000,
+    growthShape: 0.9,
+  },
+  {
+    country: 'Germany',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 4300,
+    endGdpPerCapita: 53_000,
+    startLifeExpectancy: 45,
+    endLifeExpectancy: 81,
+    startPopulation: 56_000_000,
+    endPopulation: 84_000_000,
+    growthShape: 0.91,
+  },
+  {
+    country: 'France',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 4500,
+    endGdpPerCapita: 48_000,
+    startLifeExpectancy: 48,
+    endLifeExpectancy: 83,
+    startPopulation: 40_000_000,
+    endPopulation: 68_000_000,
+    growthShape: 0.94,
+  },
+  {
+    country: 'Italy',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 3800,
+    endGdpPerCapita: 44_000,
+    startLifeExpectancy: 44,
+    endLifeExpectancy: 83,
+    startPopulation: 34_000_000,
+    endPopulation: 59_000_000,
+    growthShape: 0.96,
+  },
+  {
+    country: 'Spain',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 3200,
+    endGdpPerCapita: 43_000,
+    startLifeExpectancy: 37,
+    endLifeExpectancy: 84,
+    startPopulation: 20_000_000,
+    endPopulation: 48_000_000,
+    growthShape: 1.0,
+  },
+  {
+    country: 'Sweden',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 5200,
+    endGdpPerCapita: 57_000,
+    startLifeExpectancy: 55,
+    endLifeExpectancy: 83,
+    startPopulation: 5_000_000,
+    endPopulation: 10_500_000,
+    growthShape: 0.88,
+  },
+  {
+    country: 'Poland',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 2300,
+    endGdpPerCapita: 35_000,
+    startLifeExpectancy: 45,
+    endLifeExpectancy: 78,
+    startPopulation: 24_000_000,
+    endPopulation: 38_000_000,
+    growthShape: 1.02,
+  },
+  {
+    country: 'Russia',
+    region: 'Europe',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 2500,
+    endGdpPerCapita: 30_000,
+    startLifeExpectancy: 35,
+    endLifeExpectancy: 73,
+    startPopulation: 70_000_000,
+    endPopulation: 144_000_000,
+    growthShape: 1.06,
+  },
+  {
+    country: 'United States',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 8000,
+    endGdpPerCapita: 76_000,
+    startLifeExpectancy: 48,
+    endLifeExpectancy: 79,
+    startPopulation: 76_000_000,
+    endPopulation: 342_000_000,
+    growthShape: 0.86,
+  },
+  {
+    country: 'Canada',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 7000,
+    endGdpPerCapita: 55_000,
+    startLifeExpectancy: 50,
+    endLifeExpectancy: 83,
+    startPopulation: 5_000_000,
+    endPopulation: 40_000_000,
+    growthShape: 0.9,
+  },
+  {
+    country: 'Brazil',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1800,
+    endGdpPerCapita: 11_000,
+    startLifeExpectancy: 35,
+    endLifeExpectancy: 75,
+    startPopulation: 18_000_000,
+    endPopulation: 216_000_000,
+    growthShape: 1.06,
+  },
+  {
+    country: 'Mexico',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 2200,
+    endGdpPerCapita: 12_500,
+    startLifeExpectancy: 37,
+    endLifeExpectancy: 75,
+    startPopulation: 13_000_000,
+    endPopulation: 130_000_000,
+    growthShape: 1.02,
+  },
+  {
+    country: 'Argentina',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 3500,
+    endGdpPerCapita: 23_000,
+    startLifeExpectancy: 48,
+    endLifeExpectancy: 77,
+    startPopulation: 5_000_000,
+    endPopulation: 46_000_000,
+    growthShape: 0.98,
+  },
+  {
+    country: 'Colombia',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1400,
+    endGdpPerCapita: 7500,
+    startLifeExpectancy: 33,
+    endLifeExpectancy: 77,
+    startPopulation: 4_000_000,
+    endPopulation: 52_000_000,
+    growthShape: 1.08,
+  },
+  {
+    country: 'Chile',
+    region: 'Americas',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1800,
+    endGdpPerCapita: 16_000,
+    startLifeExpectancy: 39,
+    endLifeExpectancy: 80,
+    startPopulation: 3_000_000,
+    endPopulation: 20_000_000,
+    growthShape: 0.98,
+  },
+  {
+    country: 'Turkey',
+    region: 'Asia',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 1300,
+    endGdpPerCapita: 15_000,
+    startLifeExpectancy: 35,
+    endLifeExpectancy: 78,
+    startPopulation: 14_000_000,
+    endPopulation: 85_000_000,
+    growthShape: 1.03,
+  },
+  {
+    country: 'Australia',
+    region: 'Oceania',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 6500,
+    endGdpPerCapita: 60_000,
+    startLifeExpectancy: 56,
+    endLifeExpectancy: 83,
+    startPopulation: 4_000_000,
+    endPopulation: 27_000_000,
+    growthShape: 0.88,
+  },
+  {
+    country: 'New Zealand',
+    region: 'Oceania',
+    gdpPerCapita: 0,
+    lifeExpectancy: 0,
+    population: 0,
+    startGdpPerCapita: 6000,
+    endGdpPerCapita: 48_000,
+    startLifeExpectancy: 55,
+    endLifeExpectancy: 82,
+    startPopulation: 1_000_000,
+    endPopulation: 5_300_000,
+    growthShape: 0.91,
+  },
+] as const
+
+const gapminderYears = Array.from({ length: 126 }, (_, index) => 1900 + index)
+
+export const gapminderYearFrames: readonly GapminderYearFrame[] =
+  gapminderYears.map((year) => {
+    const progress = (year - 1900) / (2025 - 1900)
+    const rows = gapminderCountrySeeds
+      .map((country) => {
+        const shapedProgress = Math.pow(progress, country.growthShape)
+        const growthPulse =
+          1 + Math.sin(progress * Math.PI * 5 + country.country.length) * 0.018
+        return {
+          country: country.country,
+          region: country.region,
+          gdpPerCapita: Math.max(
+            260,
+            country.startGdpPerCapita *
+              Math.pow(
+                country.endGdpPerCapita / country.startGdpPerCapita,
+                shapedProgress,
+              ) *
+              growthPulse,
+          ),
+          lifeExpectancy:
+            country.startLifeExpectancy +
+            (country.endLifeExpectancy - country.startLifeExpectancy) *
+              smoothStep(shapedProgress),
+          population: Math.max(
+            1_000_000,
+            country.startPopulation *
+              Math.pow(
+                country.endPopulation / country.startPopulation,
+                shapedProgress,
+              ),
+          ),
+        } satisfies GapminderRow
+      })
+      .sort((left, right) => left.population - right.population)
+
+    return { year, rows }
+  })
+
+export const gapminderYearFrameCount = gapminderYearFrames.length
+
+export const gapminderRegionColors: Record<GapminderRegion, string> = {
+  Africa: '#ef6c58',
+  Americas: '#55a8c4',
+  Asia: '#e8b949',
+  Europe: '#8c6bb1',
+  Oceania: '#5da56b',
+}
+
+export function createGapminderChart(frame: GapminderYearFrame) {
+  return defineChart(({ width }) => ({
+    marks: [
+      dot(frame.rows, {
+        id: 'gapminder countries',
+        x: 'gdpPerCapita',
+        y: 'lifeExpectancy',
+        r: 'population',
+        rScale: {
+          scale: () =>
+            scaleSqrt<number>()
+              .domain([1_000_000, 1_500_000_000])
+              .range([4, width < 600 ? 27 : 39]),
+        },
+        key: 'country',
+        color: 'region',
+        fillOpacity: 0.78,
+        stroke: '#fff',
+        strokeOpacity: 0.88,
+        strokeWidth: 1.1,
+        motion: ({ phase }) => ({
+          transition:
+            phase === 'enter'
+              ? { type: 'spring', stiffness: 180, damping: 28, mass: 0.8 }
+              : { type: 'spring', stiffness: 105, damping: 25, mass: 1.2 },
+        }),
+      }),
+    ],
+    x: {
+      scale: scaleLog<number>().domain([250, 100_000]),
+      grid: true,
+      axis: {
+        ticks: {
+          count: width < 600 ? 5 : 8,
+          format: formatGapminderIncome,
+          motion: { transition: { type: 'tween', duration: 120 } },
+        },
+        tickLabels: {
+          motion: { transition: { type: 'tween', duration: 100 } },
+        },
+        label: width < 600 ? undefined : 'GDP per capita',
+      },
+    },
+    y: {
+      scale: scaleLinear<number>().domain([20, 90]),
+      grid: true,
+      axis: {
+        ticks: {
+          count: width < 600 ? 5 : 8,
+          format: (value: number) => `${value}`,
+          motion: { transition: { type: 'tween', duration: 120 } },
+        },
+        tickLabels: {
+          motion: { transition: { type: 'tween', duration: 100 } },
+        },
+        label: width < 600 ? undefined : 'Life expectancy',
+      },
+    },
+    color: {
+      domain: Object.keys(gapminderRegionColors) as GapminderRegion[],
+      range: Object.values(gapminderRegionColors),
+    },
+  }))
+}
+
+export function formatGapminderIncome(value: number) {
+  if (value >= 1000) {
+    return value >= 10_000
+      ? `${Math.round(value / 1000)}k`
+      : `${(value / 1000).toFixed(1)}k`
+  }
+  return `${Math.round(value)}`
+}
+
+export function formatGapminderPopulation(value: number) {
+  if (value >= 1_000_000_000)
+    return `${(value / 1_000_000_000).toFixed(1)}B people`
+  return `${Math.round(value / 1_000_000)}M people`
 }
 
 function formatNpmDownloads(value: number) {
