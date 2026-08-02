@@ -35,6 +35,392 @@ export type BarOrientation = 'vertical' | 'horizontal'
 export type HorsepowerBin = Bin<CarsRow, number>
 export type { DownloadsRow, IndustriesRow }
 
+export type FinanceWaterfallKind = 'revenue' | 'expense' | 'total'
+
+export interface FinanceWaterfallPoint {
+  readonly id: string
+  readonly label: string
+  readonly amount: number
+  readonly start: number
+  readonly end: number
+  readonly kind: FinanceWaterfallKind
+}
+
+interface FinanceChange {
+  readonly id: string
+  readonly label: string
+  readonly amount: number
+  readonly kind: Exclude<FinanceWaterfallKind, 'total'>
+}
+
+export interface FinanceSlide {
+  readonly id: string
+  readonly period: string
+  readonly title: string
+  readonly summary: string
+  readonly changes: readonly FinanceChange[]
+  readonly showTotal: boolean
+}
+
+export const financeSlides: readonly FinanceSlide[] = [
+  {
+    id: 'revenue',
+    period: '1 · Revenue',
+    title: 'Start with the top line',
+    summary: 'Every waterfall starts with the money coming into the business.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'cogs',
+    period: '2 · Cost of goods sold',
+    title: 'Add the cost of delivering the sale',
+    summary:
+      'COGS is the first deduction: the direct cost required to turn revenue into a product or service.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'payroll',
+    period: '3 · Payroll',
+    title: 'Layer in the people who run the business',
+    summary:
+      'Payroll joins the bridge as the team turns the product into an operating business.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+      { id: 'payroll', label: 'Payroll', amount: -148, kind: 'expense' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'marketing',
+    period: '4 · Marketing',
+    title: 'Invest in the next customer',
+    summary:
+      'Marketing is a deliberate growth expense, shown as its own step instead of disappearing into a total.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+      { id: 'payroll', label: 'Payroll', amount: -148, kind: 'expense' },
+      { id: 'marketing', label: 'Marketing', amount: -54, kind: 'expense' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'operations',
+    period: '5 · Operations',
+    title: 'Keep the machine running',
+    summary:
+      'Operations covers the systems, tools, and overhead that keep the company moving.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+      { id: 'payroll', label: 'Payroll', amount: -148, kind: 'expense' },
+      { id: 'marketing', label: 'Marketing', amount: -54, kind: 'expense' },
+      { id: 'operations', label: 'Ops', amount: -42, kind: 'expense' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'taxes',
+    period: '6 · Taxes',
+    title: 'Account for the final obligation',
+    summary:
+      'Taxes are the last expense in this bridge before we reveal the result.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+      { id: 'payroll', label: 'Payroll', amount: -148, kind: 'expense' },
+      { id: 'marketing', label: 'Marketing', amount: -54, kind: 'expense' },
+      { id: 'operations', label: 'Ops', amount: -42, kind: 'expense' },
+      { id: 'taxes', label: 'Taxes', amount: -29, kind: 'expense' },
+    ],
+    showTotal: false,
+  },
+  {
+    id: 'net-profit',
+    period: '7 · Net profit',
+    title: 'Reveal what remains',
+    summary:
+      'The final bar makes the running total explicit: revenue minus every expense in the story.',
+    changes: [
+      { id: 'revenue', label: 'Revenue', amount: 620, kind: 'revenue' },
+      { id: 'cogs', label: 'COGS', amount: -244, kind: 'expense' },
+      { id: 'payroll', label: 'Payroll', amount: -148, kind: 'expense' },
+      { id: 'marketing', label: 'Marketing', amount: -54, kind: 'expense' },
+      { id: 'operations', label: 'Ops', amount: -42, kind: 'expense' },
+      { id: 'taxes', label: 'Taxes', amount: -29, kind: 'expense' },
+    ],
+    showTotal: true,
+  },
+]
+
+export const financeSlideCount = financeSlides.length
+
+export interface NpmDownloadsRow {
+  readonly id: string
+  readonly library: string
+  readonly packageName: string
+  readonly downloads: number
+  readonly color: string
+}
+
+export interface NpmDownloadsWeek {
+  readonly id: string
+  readonly date: Date
+  readonly rows: readonly NpmDownloadsRow[]
+}
+
+const npmLibraryCatalog = [
+  {
+    id: 'tanstack-charts',
+    library: 'TanStack Charts',
+    packageName: '@tanstack/charts',
+    color: '#6366f1',
+  },
+  {
+    id: 'chartjs',
+    library: 'Chart.js',
+    packageName: 'chart.js',
+    color: '#f43f5e',
+  },
+  {
+    id: 'apache-echarts',
+    library: 'Apache ECharts',
+    packageName: 'echarts',
+    color: '#0ea5e9',
+  },
+  {
+    id: 'recharts',
+    library: 'Recharts',
+    packageName: 'recharts',
+    color: '#10b981',
+  },
+  {
+    id: 'observable-plot',
+    library: 'Observable Plot',
+    packageName: '@observablehq/plot',
+    color: '#f59e0b',
+  },
+] as const
+
+// A deterministic five-year stand-in for weekly npm snapshots. The values are
+// intentionally illustrative so the example can ship without a runtime
+// dependency on npm's API while still producing frequent rank changes.
+const npmDownloadHistoryWeeks = 260
+const npmDownloadStart = Date.UTC(2021, 0, 3)
+const npmDownloadDates = Array.from(
+  { length: npmDownloadHistoryWeeks },
+  (_, weekIndex) =>
+    new Date(npmDownloadStart + weekIndex * 7 * 24 * 60 * 60 * 1000),
+)
+
+interface NpmDownloadRegime {
+  readonly libraryIndex: number
+  readonly startWeek: number
+  readonly endWeek: number
+  readonly multiplier: number
+}
+
+// These broad regimes create the visual beats of a racing-bar video: one
+// package dominates for a while, another surges, and occasional dropouts make
+// the ranking meaningfully reorder instead of drifting monotonically.
+const npmDownloadRegimes: readonly NpmDownloadRegime[] = [
+  { libraryIndex: 1, startWeek: 0, endWeek: 52, multiplier: 1.3 },
+  { libraryIndex: 0, startWeek: 42, endWeek: 92, multiplier: 2.0 },
+  { libraryIndex: 2, startWeek: 84, endWeek: 136, multiplier: 1.8 },
+  { libraryIndex: 4, startWeek: 104, endWeek: 138, multiplier: 0.14 },
+  { libraryIndex: 3, startWeek: 144, endWeek: 194, multiplier: 1.85 },
+  { libraryIndex: 1, startWeek: 202, endWeek: 234, multiplier: 0.18 },
+  { libraryIndex: 0, startWeek: 198, endWeek: 252, multiplier: 1.7 },
+]
+
+export const npmDownloadWeeks = npmDownloadDates.map(
+  (date, weekIndex): NpmDownloadsWeek => ({
+    id: date.toISOString().slice(0, 10),
+    date,
+    rows: npmLibraryCatalog.map((library, libraryIndex) => ({
+      ...library,
+      downloads: createIllustrativeNpmDownloads(libraryIndex, weekIndex),
+    })),
+  }),
+)
+
+export const npmDownloadWeekCount = npmDownloadWeeks.length
+
+const npmDownloadAxisMax =
+  (Math.ceil(
+    Math.max(
+      ...npmDownloadWeeks.flatMap((week) =>
+        week.rows.map((row) => row.downloads),
+      ),
+    ) / 1_000_000,
+  ) +
+    1) *
+  1_000_000
+
+function createIllustrativeNpmDownloads(
+  libraryIndex: number,
+  weekIndex: number,
+) {
+  const progress = weekIndex / (npmDownloadHistoryWeeks - 1)
+  const seasonal = Math.sin((weekIndex * Math.PI * 2) / 13)
+  const annual = Math.sin((weekIndex * Math.PI * 2) / 52)
+  const noise = Math.sin(weekIndex * 1.73 + libraryIndex * 2.1)
+  const phase = libraryIndex * 0.9
+
+  const millions = [
+    1.05 + 3.2 * progress + 0.55 * Math.sin(weekIndex / 23 + phase),
+    4.35 - 0.55 * progress + 0.4 * Math.sin(weekIndex / 17 + phase),
+    3.7 + 0.25 * progress + 0.45 * Math.sin(weekIndex / 20 + phase),
+    2.8 + 0.7 * progress + 0.5 * Math.sin(weekIndex / 19 + phase),
+    0.8 + 0.6 * progress + 0.18 * Math.sin(weekIndex / 16 + phase),
+  ][libraryIndex]!
+
+  const adjustedMillions =
+    (millions + seasonal * 0.12 + annual * 0.16 + noise * 0.07) *
+    npmDownloadRegimes.reduce(
+      (multiplier, regime) =>
+        regime.libraryIndex === libraryIndex
+          ? multiplier *
+            (1 +
+              (regime.multiplier - 1) *
+                regimePulse(weekIndex, regime.startWeek, regime.endWeek))
+          : multiplier,
+      1,
+    )
+
+  return Math.max(100_000, Math.round(adjustedMillions * 100) * 10_000)
+}
+
+function regimePulse(weekIndex: number, startWeek: number, endWeek: number) {
+  const fadeWeeks = 8
+  const rise = smoothStep((weekIndex - startWeek) / fadeWeeks)
+  const fall = smoothStep((endWeek - weekIndex) / fadeWeeks)
+  return Math.min(rise, fall)
+}
+
+function smoothStep(value: number) {
+  const clamped = Math.max(0, Math.min(1, value))
+  return clamped * clamped * (3 - 2 * clamped)
+}
+
+export function createNpmDownloadsChart(week: NpmDownloadsWeek) {
+  const ranked = [...week.rows].sort(
+    (left, right) => right.downloads - left.downloads,
+  )
+
+  return defineChart(({ width }) => ({
+    marks: [
+      ruleX([0], { strokeOpacity: 0.22 }),
+      barX(ranked, {
+        id: 'npm downloads ranking',
+        x: 'downloads',
+        y: 'library',
+        key: 'id',
+        color: 'library',
+        radius: 6,
+        inset: width < 520 ? 2 : 3,
+      }),
+    ],
+    x: {
+      scale: scaleLinear<number>().domain([0, npmDownloadAxisMax]),
+      grid: true,
+      axis: {
+        ticks: {
+          count: width < 520 ? 4 : 6,
+          format: formatNpmDownloads,
+        },
+        label: width < 520 ? undefined : 'Weekly npm downloads',
+      },
+    },
+    y: {
+      scale: () =>
+        scaleBand<string>()
+          .domain(ranked.map((row) => row.library))
+          .paddingInner(0.2)
+          .paddingOuter(0.1),
+    },
+    color: {
+      domain: npmLibraryCatalog.map((library) => library.library),
+      range: npmLibraryCatalog.map((library) => library.color),
+    },
+  }))
+}
+
+function formatNpmDownloads(value: number) {
+  if (value === 0) return '0'
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
+  return `${Math.round(value / 1_000)}K`
+}
+
+export function createFinanceWaterfallChart(slide: FinanceSlide) {
+  const rows = buildFinanceWaterfall(slide.changes, slide.showTotal)
+
+  return defineChart(({ width }) => ({
+    marks: [
+      barY(rows, {
+        id: 'finance waterfall',
+        x: 'label',
+        y1: 'start',
+        y2: 'end',
+        key: 'id',
+        color: 'kind',
+        inset: 2,
+        radius: 3,
+      }),
+      ruleY([0], { stroke: '#64748b', strokeOpacity: 0.6 }),
+    ],
+    x: {
+      scale: () => scaleBand<string>().padding(0.14),
+      axis: { tickLabels: { rotate: width < 620 ? -42 : -24 } },
+    },
+    y: {
+      scale: scaleLinear,
+      nice: 5,
+      grid: true,
+      axis: { label: 'USD thousands' },
+    },
+    color: {
+      domain: ['revenue', 'expense', 'total'] as const,
+      range: ['#10b981', '#f97316', '#6366f1'],
+      legend: colorLegend({ label: 'Bridge' }),
+    },
+  }))
+}
+
+function buildFinanceWaterfall(
+  changes: readonly FinanceChange[],
+  showTotal: boolean,
+): readonly FinanceWaterfallPoint[] {
+  let total = 0
+  const points = changes.map((change): FinanceWaterfallPoint => {
+    const start = total
+    total += change.amount
+    return { ...change, start, end: total }
+  })
+
+  return showTotal
+    ? [
+        ...points,
+        {
+          id: 'net-profit',
+          label: 'Net profit',
+          amount: total,
+          start: 0,
+          end: total,
+          kind: 'total',
+        },
+      ]
+    : points
+}
+
 export interface IndustryInterval extends IndustriesRow {
   readonly lower: number
   readonly upper: number

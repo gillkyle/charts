@@ -1,23 +1,62 @@
 import * as React from 'react'
 import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  type Variants,
+} from 'motion/react'
+import {
+  createFinanceWaterfallChart,
   downloadAreaChart,
   downloadsChart,
+  financeSlideCount,
+  financeSlides,
   createIndustryHistoryChart,
+  createNpmDownloadsChart,
   createPenguinChart,
   createRankingChart,
   horsepowerChart,
   industryWindowCount,
   industryWindowLabel,
+  npmDownloadWeekCount,
+  npmDownloadWeeks,
   type BarOrientation,
   type DownloadsRow,
+  type FinanceWaterfallPoint,
   type HorsepowerBin,
   type IndustryHistoryMode,
   type IndustriesRow,
+  type NpmDownloadsRow,
   type PenguinCount,
 } from './charts'
 import { defineChart } from '@tanstack/charts'
 import { tooltip } from '@tanstack/charts/tooltip'
 import { Chart, type ChartPoint } from '@tanstack/react-charts'
+
+const financeStoryVariants = {
+  hidden: { opacity: 0, x: 22 },
+  visible: {
+    opacity: 1,
+    x: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 170,
+      damping: 26,
+      delayChildren: 0.08,
+      staggerChildren: 0.06,
+    },
+  },
+  exit: {
+    opacity: 0,
+    x: -18,
+    transition: { duration: 0.16 },
+  },
+} satisfies Variants
+
+const financeStoryItemVariants = {
+  hidden: { opacity: 0, y: 8 },
+  visible: { opacity: 1, y: 0 },
+}
 
 const interactiveDownloadsChart = defineChart(downloadsChart, {
   tooltip: {
@@ -53,6 +92,13 @@ export function App() {
   const [horsepower, setHorsepower] =
     React.useState<ChartPoint<HorsepowerBin> | null>(null)
   const [rankingRound, setRankingRound] = React.useState(0)
+  const [financeSlideIndex, setFinanceSlideIndex] = React.useState(0)
+  const [financeFocus, setFinanceFocus] =
+    React.useState<ChartPoint<FinanceWaterfallPoint> | null>(null)
+  const [npmWeekIndex, setNpmWeekIndex] = React.useState(0)
+  const [npmPlaying, setNpmPlaying] = React.useState(false)
+  const [npmFocus, setNpmFocus] =
+    React.useState<ChartPoint<NpmDownloadsRow> | null>(null)
   const [industryWindow, setIndustryWindow] = React.useState(0)
   const [historyMode, setHistoryMode] =
     React.useState<IndustryHistoryMode>('line')
@@ -60,6 +106,42 @@ export function App() {
   const [barOrientation, setBarOrientation] =
     React.useState<BarOrientation>('vertical')
   const [barsStacked, setBarsStacked] = React.useState(false)
+  const shouldReduceMotion = useReducedMotion()
+  const financeSlide = financeSlides[financeSlideIndex] ?? financeSlides[0]
+  const npmWeek = npmDownloadWeeks[npmWeekIndex] ?? npmDownloadWeeks[0]!
+  const npmWeekDate = formatNpmDateParts(npmWeek.date)
+  const financeDefinition = React.useMemo(
+    () =>
+      defineChart(createFinanceWaterfallChart(financeSlide), {
+        focus: 'nearest',
+        animate: {
+          duration: 640,
+          easing: (progress: number) => 1 - (1 - progress) ** 3,
+        },
+        tooltip: {
+          use: tooltip,
+          format: (point) =>
+            `${point.datum.label}: ${formatFinanceAmount(point.datum.amount)} · ${formatFinanceAmount(point.datum.end)} running total`,
+        },
+      }),
+    [financeSlide],
+  )
+  const npmDefinition = React.useMemo(
+    () =>
+      defineChart(createNpmDownloadsChart(npmWeek), {
+        focus: 'nearest',
+        animate: {
+          duration: 420,
+          easing: (progress: number) => 1 - (1 - progress) ** 3,
+        },
+        tooltip: {
+          use: tooltip,
+          format: (point) =>
+            `${point.datum.packageName}: ${formatNpmDownloads(point.datum.downloads)} weekly downloads`,
+        },
+      }),
+    [npmWeek],
+  )
   const rankingMetric: 'power (hp)' | 'economy (mpg)' =
     rankingRound % 2 === 0 ? 'power (hp)' : 'economy (mpg)'
   const rankingDefinition = React.useMemo(
@@ -99,6 +181,54 @@ export function App() {
     [barOrientation, barsStacked],
   )
 
+  React.useEffect(() => {
+    setFinanceFocus(null)
+  }, [financeSlide])
+
+  React.useEffect(() => {
+    setNpmFocus(null)
+  }, [npmWeek])
+
+  React.useEffect(() => {
+    if (!npmPlaying) return
+
+    const timeout = window.setTimeout(() => {
+      setNpmWeekIndex((index) => {
+        const nextIndex = index + 1
+        if (nextIndex >= npmDownloadWeekCount) {
+          setNpmPlaying(false)
+          return index
+        }
+        return nextIndex
+      })
+    }, 115)
+
+    return () => window.clearTimeout(timeout)
+  }, [npmPlaying, npmWeekIndex])
+
+  const moveFinanceSlide = (direction: -1 | 1) => {
+    setFinanceSlideIndex(
+      (index) => (index + direction + financeSlideCount) % financeSlideCount,
+    )
+  }
+
+  const toggleNpmPlayback = () => {
+    if (npmPlaying) {
+      setNpmPlaying(false)
+      return
+    }
+
+    if (npmWeekIndex >= npmDownloadWeekCount - 1) {
+      setNpmWeekIndex(0)
+    }
+    setNpmPlaying(true)
+  }
+
+  const resetNpmTimeline = () => {
+    setNpmPlaying(false)
+    setNpmWeekIndex(0)
+  }
+
   const toggleTheme = () => {
     const nextTheme = theme === 'light' ? 'dark' : 'light'
     document.documentElement.dataset.theme = nextTheme
@@ -121,6 +251,297 @@ export function App() {
       </header>
 
       <div className="demo__grid">
+        <section className="chart-card chart-card--feature finance-waterfall-card">
+          <div className="chart-card__header">
+            <div>
+              <h2>Finance waterfall · Motion for React</h2>
+              <p className="chart-card__meta">
+                A revenue-to-profit bridge that reveals each bar with
+                chart-owned enter/exit geometry and Motion-owned slide
+                choreography.
+              </p>
+            </div>
+            <span className="chart-card__badge">keyed enter · exit</span>
+          </div>
+
+          <div className="finance-waterfall__toolbar">
+            <div
+              className="finance-waterfall__navigation"
+              aria-label="Finance waterfall slides"
+            >
+              <motion.button
+                className="chart-action"
+                type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                onClick={() => moveFinanceSlide(-1)}
+              >
+                Previous
+              </motion.button>
+              <motion.button
+                className="chart-action"
+                type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                onClick={() => moveFinanceSlide(1)}
+              >
+                Next
+              </motion.button>
+            </div>
+            <div
+              className="finance-waterfall__steps"
+              aria-label="Choose a finance stage"
+            >
+              {financeSlides.map((slide, index) => (
+                <motion.button
+                  className="finance-waterfall__step"
+                  data-active={financeSlideIndex === index || undefined}
+                  key={slide.id}
+                  type="button"
+                  aria-label={`Show ${slide.period}`}
+                  aria-pressed={financeSlideIndex === index}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.9 }}
+                  onClick={() => setFinanceSlideIndex(index)}
+                >
+                  {index + 1}
+                </motion.button>
+              ))}
+            </div>
+          </div>
+
+          <div className="finance-waterfall__layout">
+            <div className="finance-waterfall__chart">
+              <Chart
+                definition={financeDefinition}
+                height={420}
+                initialWidth={760}
+                ariaLabel={`${financeSlide.period} finance waterfall from revenue to net profit`}
+                onFocusChange={setFinanceFocus}
+              />
+            </div>
+
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                className="finance-waterfall__story"
+                key={financeSlide.id}
+                variants={financeStoryVariants}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+              >
+                <motion.p
+                  className="finance-waterfall__period"
+                  variants={financeStoryItemVariants}
+                >
+                  {financeSlide.period}
+                </motion.p>
+                <motion.h3 variants={financeStoryItemVariants}>
+                  {financeSlide.title}
+                </motion.h3>
+                <motion.p
+                  className="finance-waterfall__summary"
+                  variants={financeStoryItemVariants}
+                >
+                  {financeSlide.summary}
+                </motion.p>
+                <div className="finance-waterfall__stats">
+                  <motion.div
+                    className="finance-waterfall__stat"
+                    variants={financeStoryItemVariants}
+                  >
+                    <span>Revenue</span>
+                    <strong>
+                      {formatFinanceAmount(
+                        financeSlide.changes[0]?.amount ?? 0,
+                      )}
+                    </strong>
+                  </motion.div>
+                  <motion.div
+                    className="finance-waterfall__stat"
+                    variants={financeStoryItemVariants}
+                  >
+                    <span>
+                      {financeSlide.showTotal ? 'Net profit' : 'Running total'}
+                    </span>
+                    <strong>
+                      {formatFinanceAmount(
+                        financeSlide.changes.reduce(
+                          (total, change) => total + change.amount,
+                          0,
+                        ),
+                      )}
+                    </strong>
+                  </motion.div>
+                  <motion.div
+                    className="finance-waterfall__stat"
+                    variants={financeStoryItemVariants}
+                  >
+                    <span>
+                      {financeSlide.showTotal ? 'Margin' : 'Bars visible'}
+                    </span>
+                    <strong>
+                      {financeSlide.showTotal
+                        ? formatFinancePercent(
+                            financeSlide.changes.reduce(
+                              (total, change) => total + change.amount,
+                              0,
+                            ) / (financeSlide.changes[0]?.amount ?? 1),
+                          )
+                        : `${financeSlide.changes.length} / ${financeSlides[financeSlides.length - 1]?.changes.length ?? 0}`}
+                    </strong>
+                  </motion.div>
+                </div>
+                <motion.p
+                  className="finance-waterfall__focus"
+                  variants={financeStoryItemVariants}
+                >
+                  {financeFocus
+                    ? `${financeFocus.datum.label}: ${formatFinanceAmount(financeFocus.datum.amount)}`
+                    : 'Hover or focus a bar to inspect the bridge.'}
+                </motion.p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <p className="finance-waterfall__caption">
+            Each stage adds one keyed bar, and moving backward removes it. The
+            chart stays mounted so the native reconciler animates enter/exit
+            geometry while Motion staggers the changing story panel. Toggle
+            reduced motion to see both layers respect the preference.
+          </p>
+        </section>
+
+        <section className="chart-card chart-card--feature npm-racing-card">
+          <div className="chart-card__header">
+            <div>
+              <h2>Chart libraries · npm downloads race</h2>
+              <p className="chart-card__meta">
+                Five years of weekly snapshots with deliberate surges, dropouts,
+                and dominance windows.
+              </p>
+            </div>
+            <span className="chart-card__badge">260 weeks · race regimes</span>
+          </div>
+
+          <div className="npm-racing__headline">
+            <div>
+              <span className="npm-racing__eyebrow">Week of</span>
+              <strong
+                className="npm-racing__date"
+                aria-label={npmWeekDate.label}
+              >
+                <span className="npm-racing__date-month" aria-hidden="true">
+                  {npmWeekDate.month}
+                </span>
+                <span className="npm-racing__date-day-slot" aria-hidden="true">
+                  <AnimatePresence mode="sync" initial={false}>
+                    <motion.span
+                      className="npm-racing__date-day"
+                      key={npmWeekDate.day}
+                      initial={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : { opacity: 0, y: 6 }
+                      }
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={
+                        shouldReduceMotion
+                          ? { opacity: 0 }
+                          : {
+                              opacity: 0,
+                              y: -6,
+                              transition: { duration: 0.05, ease: 'easeOut' },
+                            }
+                      }
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { duration: 0.08, ease: 'easeOut' }
+                      }
+                    >
+                      {npmWeekDate.day}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                <span className="npm-racing__date-year" aria-hidden="true">
+                  , {npmWeekDate.year}
+                </span>
+              </strong>
+            </div>
+            <p className="npm-racing__focus">
+              {npmFocus
+                ? `${npmFocus.datum.library}: ${formatNpmDownloads(npmFocus.datum.downloads)} downloads`
+                : 'Play the timeline or drag the scrubber to race the rankings.'}
+            </p>
+          </div>
+
+          <Chart
+            definition={npmDefinition}
+            height={390}
+            initialWidth={1040}
+            ariaLabel={`Chart library weekly npm download rankings for ${formatNpmWeek(npmWeek.date)}`}
+            onFocusChange={setNpmFocus}
+          />
+
+          <div className="npm-racing__controls">
+            <div className="npm-racing__buttons">
+              <motion.button
+                className="chart-action npm-racing__play"
+                type="button"
+                whileTap={shouldReduceMotion ? undefined : { scale: 0.96 }}
+                onClick={toggleNpmPlayback}
+                aria-label={
+                  npmPlaying
+                    ? 'Pause npm download timeline'
+                    : 'Play npm download timeline'
+                }
+              >
+                {npmPlaying ? 'Pause' : 'Play'}
+              </motion.button>
+              <button
+                className="chart-action"
+                type="button"
+                onClick={resetNpmTimeline}
+              >
+                Reset
+              </button>
+            </div>
+
+            <div className="npm-racing__scrubber">
+              <div className="npm-racing__scrubber-labels">
+                <span>{formatNpmWeek(npmDownloadWeeks[0]!.date)}</span>
+                <output htmlFor="npm-download-timeline">
+                  {npmWeekIndex + 1} / {npmDownloadWeekCount}
+                </output>
+                <span>
+                  {formatNpmWeek(
+                    npmDownloadWeeks[npmDownloadWeekCount - 1]!.date,
+                  )}
+                </span>
+              </div>
+              <input
+                id="npm-download-timeline"
+                className="npm-racing__scrubber-input"
+                type="range"
+                min={0}
+                max={npmDownloadWeekCount - 1}
+                step={1}
+                value={npmWeekIndex}
+                onChange={(event) =>
+                  setNpmWeekIndex(Number(event.target.value))
+                }
+                aria-label="Scrub weekly npm download timeline"
+                aria-valuetext={formatNpmWeek(npmWeek.date)}
+              />
+            </div>
+          </div>
+
+          <p className="npm-racing__caption">
+            This is a deterministic five-year illustrative timeline generated
+            from the five pinned comparison packages. Replace the local
+            snapshots with npm download API responses when this example needs
+            live data.
+          </p>
+        </section>
+
         <section className="chart-card chart-card--feature">
           <div className="chart-card__header">
             <div>
@@ -332,6 +753,36 @@ function formatDate(value: string | number | Date) {
     : String(value)
 }
 
+const npmDownloadsNumber = new Intl.NumberFormat('en-US', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
+function formatNpmDownloads(value: number) {
+  return npmDownloadsNumber.format(value)
+}
+
+function formatNpmWeek(value: Date) {
+  return value.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
+}
+
+function formatNpmDateParts(value: Date) {
+  return {
+    label: formatNpmWeek(value),
+    month: value.toLocaleDateString('en-US', {
+      month: 'short',
+      timeZone: 'UTC',
+    }),
+    day: String(value.getUTCDate()).padStart(2, '0'),
+    year: String(value.getUTCFullYear()),
+  }
+}
+
 function formatIndustryGroup(points: readonly ChartPoint<IndustriesRow>[]) {
   const first = points[0]
   if (!first) return ''
@@ -354,4 +805,22 @@ function formatIndustryGroup(points: readonly ChartPoint<IndustriesRow>[]) {
 
 function formatPenguinPoint(point: ChartPoint<PenguinCount>) {
   return `${point.datum.species} · ${point.datum.sex.toLowerCase()}: ${point.datum.penguins} penguins`
+}
+
+const financeAmount = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+})
+const financePercent = new Intl.NumberFormat('en-US', {
+  style: 'percent',
+  maximumFractionDigits: 1,
+})
+
+function formatFinanceAmount(value: number) {
+  return financeAmount.format(value * 1000)
+}
+
+function formatFinancePercent(value: number) {
+  return financePercent.format(value)
 }

@@ -211,6 +211,8 @@ Each entry records:
 | F-173 | Metro retained the complete universal barrel             | API/Tooling     | monitoring |
 | F-174 | OIDC release cannot claim a new npm package name         | Tooling         | monitoring |
 | F-175 | Native SVG resource normalization collapsed authored IDs | Application     | resolved   |
+| F-176 | Motion cannot target adapter-owned SVG marks             | API             | monitoring |
+| F-177 | Responsive builder-local `animate` is ignored            | API             | resolved   |
 
 ## Findings
 
@@ -4257,3 +4259,44 @@ Each entry records:
 - Verification: the native scene regression renders the formerly colliding
   IDs plus empty and delimiter-containing IDs, and checks matching definition
   IDs and paint references.
+
+### F-176 — Motion cannot target adapter-owned SVG marks
+
+- Status: monitoring
+- Severity: medium
+- Owner: API
+- Observed in: React finance waterfall animation prototype
+- Friction: `motion/react` can orchestrate a wrapper or sibling story panel,
+  but `@tanstack/react-charts` owns the SVG surface through its adapter and
+  emits the chart markup as an adapter-managed surface. The checked-out 0.4.0
+  API has `animate` on the definition, but not the per-mark/axis `motion`
+  channels or the `<Chart motion={...} />` host contract in the proposed
+  example.
+- Current decision: keep the chart mounted, preserve explicit datum keys, and
+  use the existing `animate` reconciler for SVG geometry and keyed enter/exit.
+  Use `motion/react` for the surrounding slide choreography, including spring,
+  stagger, delay, and exit behavior. Do not invent an adapter-specific motion
+  prop from this example alone.
+- Verification: `pnpm --filter @charts-poc/react-example build` passed. The
+  local browser demo showed the seven-stage progressive sequence: Revenue
+  alone, expenses entering one at a time, the final Net profit key entering,
+  and the added keys leaving when navigating backward. Revisit when the
+  motion driver/API lands on a Tanner branch or main and can be tested against
+  the same waterfall.
+
+### F-177 — Responsive builder-local `animate` is ignored
+
+- Status: resolved
+- Severity: medium
+- Owner: API
+- Observed in: React finance waterfall and npm downloads race examples
+- Friction: placing `animate` in the object returned by a responsive
+  `defineChart(({ width }) => ({ ... }))` builder does not configure the host
+  renderer. The renderer reads `options.definition.animate`, while the broad
+  inferred builder result did not flag the misplaced option.
+- Decision: keep responsive builders focused on marks, scales, and layout;
+  pass `animate` through the outer `defineChart(definition, { animate })`
+  options object where the adapter and renderer consume it.
+- Verification: the finance definition now animates keyed bar enter/exit in
+  the browser after moving `animate` to the outer definition options. Build,
+  typecheck, and the React example browser check passed.
