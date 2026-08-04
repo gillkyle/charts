@@ -47,16 +47,46 @@ const dayTicks = (
     position: positions?.[index],
   }))
 
+const dayPage = (
+  date: string,
+  range: string,
+  average: string,
+  values: readonly number[],
+): WeightPage => ({
+  id: `day-${date}`,
+  average,
+  range,
+  values,
+  ticks: dayTicks(['6 AM', '12 PM', '6 PM'], [0.25, 0.5, 0.75]),
+})
+
 export const weightPages: Readonly<Record<WeightRange, readonly WeightPage[]>> =
   {
     D: [
-      {
-        id: 'day-2026-08-04',
-        average: '80.85',
-        range: '4 Aug 2026',
-        values: [80.8, 80.7, 80.9, 80.8, 80.9, 80.8, 80.9, 80.8],
-        ticks: dayTicks(['6 AM', '12 PM', '6 PM'], [0.25, 0.5, 0.75]),
-      },
+      dayPage(
+        '2026-08-04',
+        '4 Aug 2026',
+        '80.85',
+        [80.8, 80.7, 80.9, 80.8, 80.9, 80.8, 80.9, 80.8],
+      ),
+      dayPage(
+        '2026-08-03',
+        '3 Aug 2026',
+        '80.71',
+        [80.7, 80.8, 80.7, 80.6, 80.7, 80.8, 80.7, 80.6],
+      ),
+      dayPage(
+        '2026-08-02',
+        '2 Aug 2026',
+        '80.83',
+        [80.9, 80.8, 80.8, 80.9, 80.7, 80.8, 80.9, 80.8],
+      ),
+      dayPage(
+        '2026-08-01',
+        '1 Aug 2026',
+        '80.83',
+        [81.0, 80.9, 80.8, 80.7, 80.8, 80.9, 80.8, 80.7],
+      ),
     ],
     W: [
       {

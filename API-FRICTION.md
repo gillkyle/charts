@@ -4908,3 +4908,22 @@ Each entry records:
 - Verification: the 60-case comparison baseline records revision `e4b5249`
   and package version 0.6.2, the canonical comparison page identifies the same
   revision, and `pnpm benchmark:check` passes locally and in pull-request CI.
+
+### F-198 — Focus callbacks repeated during renderer updates
+
+- Status: monitoring
+- Severity: medium
+- Owner: API/Application
+- Observed in: Apple Health weight chart TanStack React migration
+- Friction: the React `Chart` focus callback was emitted again while the
+  renderer updated its host. The application stored each callback payload as a
+  fresh hover object, so an otherwise unchanged nearest-x focus caused a
+  maximum-update-depth loop.
+- Decision: keep the callback integration, but make the application setter
+  return the existing hover object when page, point, value, label, and
+  position are unchanged. This preserves the callback's current behavior while
+  preventing redundant React renders.
+- Verification: the live chart renders six TanStack hosts, nearest-x hover
+  produces the rounded tooltip and crosshair, page scrolling remains at one
+  snapped viewport, and build/typecheck pass. The callback contract remains
+  under monitoring for whether renderer-level deduplication would be useful.
