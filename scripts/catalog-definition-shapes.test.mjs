@@ -9,6 +9,7 @@ const casesDirectory = path.resolve(
 )
 
 const responsiveDefinitions = [
+  '120-driver-duty-log/tanstack.ts',
   '29-waterfall/tanstack.ts',
   '85-scrollable-resource-lanes/tanstack.ts',
   '92-editable-event-range/tanstack.ts',
@@ -59,7 +60,7 @@ describe('catalog definition shapes', () => {
     expect(classification.parameterless).toEqual([])
     expect(classification.static).toBe(110)
     expect(classification.responsive.sort()).toEqual(responsiveDefinitions)
-    expect(classification.static + classification.responsive.length).toBe(115)
+    expect(classification.static + classification.responsive.length).toBe(116)
   })
 })
 

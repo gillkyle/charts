@@ -5,7 +5,7 @@ observed difficulty from examples, production migrations, tests, and agent
 evaluations so later API, documentation, and TanStack Intent skill work is
 based on evidence.
 
-Last updated: 2026-08-06
+Last updated: 2026-08-07
 
 ## Triage rule
 
@@ -288,6 +288,7 @@ Each entry records:
 | F-249 | Interrupted motion retained stale presentation state           | API             | resolved   |
 | F-250 | Host accessibility diverged across render paths                | API             | resolved   |
 | F-251 | The architecture made D3 implementation sound mandatory        | Documentation   | resolved   |
+| F-252 | Visual channels silently accept a field name as a literal      | API             | open       |
 
 ## Findings
 
@@ -7488,3 +7489,25 @@ Each entry records:
   and direct-D3 sides of the same grammar. Focused type/runtime tests and packed
   exact-subpath consumers pass without adding these algorithms to ordinary
   imports.
+
+### F-252 — Visual channels silently accept a field name as a literal
+
+- Status: open
+- Severity: medium
+- Owner: API
+- Observed in: authoring the driver duty log case, where `link` and `text`
+  marks paint per-row colours and stroke widths from row fields
+- Friction: positional channels such as `x1` and `y` accept a field name, so
+  `x1: 'x1'` reads the row's `x1` property. Visual channels are
+  `TValue | ChannelAccessor`, so the neighbouring `stroke: 'stroke'` and
+  `fill: 'fill'` type-check and instead paint with the literal CSS colours
+  `stroke` and `fill`. Those are invalid colours, so every affected mark
+  rendered with no visible paint and no warning. The mistake is invisible in
+  review because both spellings sit in the same options object.
+- Decision: not yet made. Options include rejecting non-colour string literals
+  at runtime with a named warning, accepting field names on visual channels
+  whose value type is `string`, or documenting the split more loudly beside the
+  channel reference.
+- Follow-up: one case is not enough evidence to change the channel contract.
+  Record the next occurrence before choosing between a warning and widening
+  visual channels to field names.

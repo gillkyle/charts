@@ -3460,6 +3460,49 @@
       ]
     },
     {
+      "id": "120-driver-duty-log",
+      "coverage": "prepared",
+      "disposition": "optional-primitive",
+      "phase": "phase-0",
+      "status": "verified",
+      "capabilities": ["current-definition-api", "decorative-mark"],
+      "evidence": [
+        "cases/120-driver-duty-log/tanstack.ts",
+        "cases/120-driver-duty-log/model.test.ts",
+        "../../packages/charts-core/src/mark-decorative.test.ts",
+        "../entries/charts-decorative-line-svg.ts"
+      ],
+      "work": [
+        {
+          "kind": "data-transform",
+          "stage": "before-definition",
+          "owner": "case",
+          "coordinateSpace": "data",
+          "sources": ["model.ts"],
+          "summary": "Derive duty segment boundaries, per-status clock totals, and printed duration labels from one ordered list of logged durations."
+        },
+        {
+          "kind": "responsive-pixel-layout",
+          "stage": "definition-builder",
+          "owner": "case",
+          "coordinateSpace": "data",
+          "sources": ["layout.ts", "glyphs.ts"],
+          "summary": "Convert the log sheet’s fixed pixel geometry into data-space offsets so grid rules, gutter marks, and event glyphs stay stable while the grid stretches."
+        },
+        {
+          "kind": "definition-composition",
+          "stage": "definition-builder",
+          "owner": "charts",
+          "coordinateSpace": "none",
+          "sources": [
+            "packages/charts-core/src/mark-decorative.ts",
+            "tanstack.ts"
+          ],
+          "summary": "Paint the grid, ticks, event rules, glyphs, and annotations with native link, dot, and text marks while decorative() keeps the duty runs the sole interaction owner."
+        }
+      ]
+    },
+    {
       "id": "bar-grouped",
       "coverage": "declarative",
       "disposition": "definition-now",

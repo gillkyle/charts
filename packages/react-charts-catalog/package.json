@@ -127,7 +127,8 @@
     "./cases/116-geometry-morph": "./src/cases/116-geometry-morph.ts",
     "./cases/117-focus-cursor-motion": "./src/cases/117-focus-cursor-motion.ts",
     "./cases/118-token-usage-calendar": "./src/cases/118-token-usage-calendar.ts",
-    "./cases/119-stacked-bar-band-cursor": "./src/cases/119-stacked-bar-band-cursor.ts"
+    "./cases/119-stacked-bar-band-cursor": "./src/cases/119-stacked-bar-band-cursor.ts",
+    "./cases/120-driver-duty-log": "./src/cases/120-driver-duty-log.ts"
   },
   "dependencies": {
     "@tanstack/charts": "workspace:*",
@@ -599,6 +600,10 @@
       "./cases/119-stacked-bar-band-cursor": {
         "types": "./dist/cases/119-stacked-bar-band-cursor.d.ts",
         "import": "./dist/cases/119-stacked-bar-band-cursor.js"
+      },
+      "./cases/120-driver-duty-log": {
+        "types": "./dist/cases/120-driver-duty-log.d.ts",
+        "import": "./dist/cases/120-driver-duty-log.js"
       }
     }
   }

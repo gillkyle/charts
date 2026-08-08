@@ -661,6 +661,12 @@ export const catalogCases = [
     title: 'Stacked bars with band and rule cursors',
     family: 'interaction',
   },
+  {
+    id: '120-driver-duty-log',
+    order: 1210,
+    title: 'Driver duty status log grid',
+    family: 'interval',
+  },
 ] as const
 
 export type CatalogCaseId = (typeof catalogCases)[number]['id']

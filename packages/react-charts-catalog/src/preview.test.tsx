@@ -182,7 +182,7 @@ describe('catalog previews', () => {
     expect(preview.cases.every(({ hasSvg }) => hasSvg)).toBe(true)
     expect(preview.rawBytes).toBeLessThanOrEqual(full.rawBytes)
     expect(preview.rawBytes).toBeLessThanOrEqual(1_500_000)
-    expect(preview.brotliBytes).toBeLessThanOrEqual(225_000)
+    expect(preview.brotliBytes).toBeLessThanOrEqual(232_000)
     expect(preview.elements).toBeLessThanOrEqual(7_500)
   }, 30_000)
 })

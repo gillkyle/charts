@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "order": 1210,
+  "id": "120-driver-duty-log",
+  "title": "Driver duty status log grid",
+  "family": "interval",
+  "intent": "Reproduce a regulated 24-hour driver duty status log: a four-lane quarter-hour grid, a coloured step trace across off duty, sleeper berth, driving, and on duty, segment duration annotations, roadside event markers, and per-status totals in the gutter.",
+  "support": "native",
+  "features": [
+    "fixed 24-hour linear time domain",
+    "four duty lanes on a reversed linear scale",
+    "hand-drawn grid and quarter-hour ticks",
+    "per-segment coloured step trace",
+    "pixel-anchored annotation offsets",
+    "out-of-plot gutter labels",
+    "event marker glyphs"
+  ],
+  "geometry": [{ "role": "link", "count": 8, "maxCount": 400 }],
+  "source": {
+    "title": "FMCSA record of duty status graph grid (49 CFR 395.8)",
+    "url": "https://www.ecfr.gov/current/title-49/subtitle-B/chapter-III/subchapter-B/part-395/section-395.8"
+  },
+  "ai": {
+    "create": "Create a 24-hour driver duty status log from duty segments: draw the four-lane quarter-hour grid, a step trace coloured per duty status, duration labels above each run, and per-status clock totals in the right gutter.",
+    "maintain": "Change the logged segments without recomputing the gutter totals by hand, breaking the 24-hour domain, or converting the pixel-anchored annotation offsets into data units."
+  }
+}

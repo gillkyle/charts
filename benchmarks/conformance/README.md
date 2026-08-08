@@ -262,7 +262,7 @@ comparison.
 
 ## Current scope
 
-The executable corpus contains 110 paired cases: 76 sourced from Observable
+The executable corpus contains 111 paired cases: 76 sourced from Observable
 Plot, 23 from Recharts, and 11 from Apache ECharts. It spans the common
 cartesian vocabulary plus the high-value catalog beyond it:
 
